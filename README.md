@@ -1,32 +1,42 @@
-# React + TypeScript + Vite
+#### Centillion — Interactive Data & AI Consultancy Platform
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+An interactive enterprise web prototype showcasing how **Centillion** helps organizations deploy **Palantir Foundry and AIP**, plan data and AI strategy, train internal teams, and govern platform access and costs. 
 
-Currently, two official plugins are available:
+#### What You Can Do on the Site
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+* **Explore a Sample Data Pipeline:** Trace how source data connects to business objects and AI actions in the Ontology explorer.
+* **Run Live Simulations:** Adjust workload and governance controls to see how changes affect latency, compute costs, and policy compliance.
+* **Browse Offerings & Search (Ctrl+K / Cmd+K):** Quickly locate services, technical deliverables, and architecture details.
+* **Build an Engagement Brief:** Select target offerings and deployment scale to generate, copy, download, or email an architecture brief.
 
-## React Compiler
+**Disclaimer:** The telemetry metrics and scenarios displayed on the site are simulated demos designed to illustrate how Centillion’s services work in practice. 
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+#### Tech Stack
 
-## Expanding the Oxlint configuration
+* **Frontend:** React, TypeScript, Vite, Tailwind CSS
+* **Animations & Visuals:** Framer Motion, GSAP, Lenis, Three.js
+* **Content Source:** src/data/siteData.ts
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+#### Quick Start
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+bash
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+# Install dependencies
+npm install
+
+# Run locally
+npm run dev
+
+# Build for production
+npm run build
+
+Use code with caution.
+
+Copy code text to clipboard.
+
+#### Deployment
+
+Connect the repository (vijay-1806/centillion-platform) to **Vercel** or **Cloudflare Pages** with: 
+
+* **Build Command:** npm run build
+* **Output Directory:** dist
