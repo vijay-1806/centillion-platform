@@ -42,6 +42,7 @@ const PRACTICE_QUOTES = [
 
 export function VerticalsSection() {
   const [active, setActive] = useState(0);
+  const [direction, setDirection] = useState(1);
   const [chosen, setChosen] = useState(0);
   const [hoveredCase, setHoveredCase] = useState<number>(0);
   const [quoteIdx, setQuoteIdx] = useState(0);
@@ -52,11 +53,11 @@ export function VerticalsSection() {
   const inspect = useInspector();
 
   const change = (i: number) => {
-    withViewTransition(() => {
-      setActive(i);
-      setChosen(0);
-      setHoveredCase(0);
-    });
+    if (i === active) return;
+    setDirection(i - active);
+    setActive(i);
+    setChosen(0);
+    setHoveredCase(0);
   };
 
   const openCaseStudy = (idx: number) => {
@@ -141,7 +142,20 @@ export function VerticalsSection() {
           </div>
         </header>
 
-        <div className="ds-vertical-tabs" role="tablist" aria-label="Industry blueprints">
+        <div
+          className="ds-vertical-tabs"
+          role="tablist"
+          aria-label="Industry blueprints"
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowRight') {
+              e.preventDefault();
+              change((active + 1) % verticals.length);
+            } else if (e.key === 'ArrowLeft') {
+              e.preventDefault();
+              change((active - 1 + verticals.length) % verticals.length);
+            }
+          }}
+        >
           {verticals.map((v, i) => (
             <button
               key={v.id}
@@ -163,6 +177,7 @@ export function VerticalsSection() {
         <IndustryDeck
           ids={ids}
           active={active}
+          direction={direction}
           expandedId={expandedV?.id ?? null}
           select={change}
           onExpand={openCaseStudy}

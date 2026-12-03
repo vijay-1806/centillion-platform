@@ -279,26 +279,45 @@
 .ds-intro {
   background-color: var(--ds-bg);
   color: var(--ds-ink);
-  padding-block: clamp(5.5rem, 13vh, 10.5rem);
+  padding-block: clamp(4rem, 9vh, 7rem) 0;
   border-bottom: 1px solid var(--ds-border);
+}
+
+@media (min-width: 900px) and (min-height: 660px) {
+  .ds-intro {
+    padding-top: 0;
+  }
+
+  .ds-manifesto-pin {
+    min-height: 100svh;
+    display: flex;
+    align-items: center;
+    padding-block: calc(var(--ds-nav-height) + 1rem) clamp(2rem, 4vh, 3.5rem);
+  }
+}
+
+.ds-manifesto-inner {
+  width: 100%;
 }
 
 .ds-intro-statement {
   font-family: var(--ds-font-display);
-  font-size: clamp(1.85rem, 4.1vw, 3.85rem);
+  font-size: clamp(1.75rem, 3.55vw, 3.35rem);
   font-weight: 500;
-  line-height: 1.22;
-  letter-spacing: -0.035em;
+  line-height: 1.24;
+  letter-spacing: -0.03em;
   color: var(--ds-ink);
-  max-width: 28ch;
+  max-width: 30ch;
+  text-wrap: balance;
   margin: 0;
 }
 
-.ds-intro-puzzle-words {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.16em 0.3em;
-  align-items: baseline;
+.ds-manifesto-paren {
+  background-image: linear-gradient(to right, currentColor, currentColor);
+  background-position: 0 94%;
+  background-repeat: no-repeat;
+  background-size: var(--ul, 0%) 1.5px;
+  padding-bottom: 0.04em;
 }
 
 .ds-intro-lock-banner {

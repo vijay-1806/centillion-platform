@@ -7,32 +7,12 @@ import {
   useState,
   type KeyboardEvent as ReactKeyboardEvent,
 } from 'react';
-import { AnimatePresence, LayoutGroup, Reorder, motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { Flip } from 'gsap/Flip';
-import {
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ArrowUpRight,
-  Calendar,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
-  Download,
-  GripVertical,
-  Mail,
-  RotateCcw,
-  Stamp,
-  Terminal,
-  X,
-} from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Calendar, Check, Copy, Download, Mail, X } from 'lucide-react';
 import { scopes, siteData } from '../data/siteData';
-import { MOTION_RULES, prefersReducedMotion, withViewTransition } from '../design/motion';
 import { gsap } from '../scrollMotion';
 import { RollText } from './RollText';
-import { useInspector } from './inspectorActions';
 
 gsap.registerPlugin(Flip);
 
@@ -46,32 +26,40 @@ const {
 
 type UseCase = (typeof verticals)[number]['useCases'][number];
 
-const STEPS = [
-  { id: 0, code: '01', title: 'Industry & Blueprint' },
-  { id: 1, code: '02', title: 'Offerings & Scale' },
-  { id: 2, code: '03', title: 'Priority Objectives' },
-  { id: 3, code: '04', title: 'Summary & Dispatch' },
-] as const;
-
 const EDITIONS = ['Advisory & Strategy', 'Full Production Delivery'] as const;
 
-const DEFAULT_PRIORITIES = [
-  'Zero-Trust RBAC & Immutable Audit Lineage',
-  'Sub-50ms Decision Latency & Event Throughput',
-  'Cloud & AI FinOps Compute Ceilings',
-  'Internal Engineering Runbooks & Full Handover',
+const PRIORITY_OPTIONS = [
+  {
+    id: 'lineage',
+    title: 'Zero-trust RBAC & auditable lineage',
+    desc: 'Enforce object-level governance, row/column policies, and signed execution audit trails.',
+  },
+  {
+    id: 'latency',
+    title: 'Sub-50ms event & decision latency',
+    desc: 'Stabilize high-concurrency pipelines with bounded queues and deterministic throughput.',
+  },
+  {
+    id: 'finops',
+    title: 'Cloud & AI compute cost guardrails',
+    desc: 'Attribute cluster spend by cost center with automated worker ceilings and budget alerts.',
+  },
+  {
+    id: 'rag',
+    title: 'Evaluated & citation-grounded AI',
+    desc: 'Deploy retrieval and agent workflows gated by entitlement checks and review benchmarks.',
+  },
+  {
+    id: 'erp',
+    title: 'Non-disruptive SAP & ERP integration',
+    desc: 'Stream SLT and ODP change feeds into Lakehouse and Ontology without ledger locks.',
+  },
+  {
+    id: 'handover',
+    title: 'Structured internal team ownership',
+    desc: 'Pair principal delivery with runbooks and enablement so internal engineers own operations.',
+  },
 ] as const;
-
-interface ScopeSnapshot {
-  edition: (typeof EDITIONS)[number];
-  industry: number;
-  useCase?: UseCase;
-  ids: string[];
-  scaleIndex: number;
-  organization: string;
-  objective: string;
-  priorities: string[];
-}
 
 const DIGITS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
@@ -99,161 +87,75 @@ function ScopeOdometer({ value }: { value: number }) {
   );
 }
 
-function useStreamingBrief(fullText: string, reduced: boolean): { text: string; typing: boolean } {
-  const [len, setLen] = useState(fullText.length);
-
-  useEffect(() => {
-    if (reduced || prefersReducedMotion()) return;
-    let raf = 0;
-    let current = Math.max(0, fullText.length - 120);
-    const step = 12;
-
-    const tick = () => {
-      current = Math.min(fullText.length, current + step);
-      setLen(current);
-      if (current < fullText.length) {
-        raf = requestAnimationFrame(tick);
-      }
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [fullText, reduced]);
-
-  if (reduced) {
-    return { text: fullText, typing: false };
-  }
-  const safeLen = Math.min(fullText.length, len);
-  return { text: fullText.slice(0, safeLen), typing: safeLen < fullText.length };
-}
-
-function ReceiptBarcode({ seed }: { seed: string }) {
-  const bars = useMemo(() => {
-    const out: Array<{ x: number; w: number }> = [];
-    let x = 2;
-    for (let i = 0; i < 38; i++) {
-      const ch = seed.charCodeAt(i % seed.length) + i * 7;
-      const w = (ch % 3) + 1.2;
-      out.push({ x, w });
-      x += w + ((ch % 2) + 1.6);
-    }
-    return { bars: out, width: Math.ceil(x + 2) };
-  }, [seed]);
-
+function DrawnCheck({ checked, reduced }: { checked: boolean; reduced: boolean }) {
   return (
     <svg
-      viewBox={`0 0 ${bars.width} 30`}
-      className="h-7 w-auto"
-      role="img"
-      aria-label={`Verification barcode ${seed}`}
+      viewBox="0 0 20 20"
+      className="ds-option-check"
+      aria-hidden="true"
     >
-      {bars.bars.map((bar, idx) => (
-        <rect key={idx} x={bar.x} y="0" width={bar.w} height="30" fill="#000000" />
-      ))}
+      {checked && (
+        <motion.path
+          d="M4.5 10.5 L8.5 14.5 L15.5 6"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={reduced ? false : { pathLength: 0 }}
+          animate={{ pathLength: 1 }}
+          transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+        />
+      )}
     </svg>
   );
 }
 
 export function EngagementTerminal() {
-  const inspect = useInspector();
   const reduced = Boolean(useReducedMotion());
 
   const [edition, setEdition] = useState<(typeof EDITIONS)[number]>('Full Production Delivery');
   const [letsTalkOpen, setLetsTalkOpen] = useState(false);
   const [step, setStep] = useState(0);
-  const [ids, setIds] = useState<string[]>(scopes[0].projects);
   const [industry, setIndustry] = useState(0);
   const [useCase, setUseCase] = useState<UseCase>();
+  const [ids, setIds] = useState<string[]>(scopes[0].projects);
   const [scaleIndex, setScale] = useState(0);
+  const [priorityIds, setPriorityIds] = useState<string[]>(['lineage', 'handover']);
   const [organization, setOrganization] = useState('');
-  const [objective, setObjective] = useState('');
-  const [priorities, setPriorities] = useState<string[]>([...DEFAULT_PRIORITIES]);
   const [copiedBrief, setCopiedBrief] = useState('');
-  const [copyError, setCopyError] = useState(false);
+  const [submittedCode, setSubmittedCode] = useState<string | null>(null);
 
-  // Dispatch ticket + hold-to-confirm state
-  const [holdPct, setHoldPct] = useState(0);
-  const [dispatched, setDispatched] = useState<{
-    code: string;
-    timestamp: string;
-    channel: string;
-  } | null>(null);
-
-  // Dark terminal command + mobile bottom-sheet state
-  const [termInput, setTermInput] = useState('');
-  const [termLogs, setTermLogs] = useState<string[]>([
-    'centillion@scope:~$ init --mode=interactive (type "help" for commands)',
-  ]);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [syncPulseKey, setSyncPulseKey] = useState(0);
-  const [, setHistory] = useState<ScopeSnapshot[]>([]);
-
-  const termScrollRef = useRef<HTMLDivElement>(null);
   const letsTalkRef = useRef<HTMLDivElement>(null);
   const letsTalkFlipRef = useRef<Flip.FlipState | null>(null);
-  const holdRafRef = useRef<number>(0);
 
-  const pushSnapshot = useCallback(() => {
-    setHistory((prev) => [
-      ...prev.slice(-14),
-      {
-        edition,
-        industry,
-        useCase,
-        ids,
-        scaleIndex,
-        organization,
-        objective,
-        priorities,
-      },
-    ]);
-    setSyncPulseKey((k) => k + 1);
-  }, [edition, industry, useCase, ids, scaleIndex, organization, objective, priorities]);
-
-  const undoLast = useCallback(() => {
-    setHistory((prev) => {
-      if (!prev.length) {
-        setTermLogs((logs) => [...logs.slice(-6), '> undo: stack empty']);
-        return prev;
-      }
-      const last = prev[prev.length - 1];
-      setEdition(last.edition);
-      setIndustry(last.industry);
-      setUseCase(last.useCase);
-      setIds(last.ids);
-      setScale(last.scaleIndex);
-      setOrganization(last.organization);
-      setObjective(last.objective);
-      setPriorities(last.priorities);
-      setSyncPulseKey((k) => k + 1);
-      setTermLogs((logs) => [...logs.slice(-6), '> undo: restored previous configuration state']);
-      return prev.slice(0, -1);
-    });
+  const chooseIndustry = useCallback((i: number, item?: UseCase) => {
+    if (i < 0 || i >= scopes.length) return;
+    setIndustry(i);
+    setUseCase(item);
+    setIds(scopes[i].projects);
+    setSubmittedCode(null);
   }, []);
 
-  const resetScope = useCallback(() => {
-    pushSnapshot();
-    withViewTransition(() => {
-      setEdition('Full Production Delivery');
-      setIndustry(0);
-      setUseCase(undefined);
-      setIds(scopes[0].projects);
-      setScale(0);
-      setOrganization('');
-      setObjective('');
-      setPriorities([...DEFAULT_PRIORITIES]);
-      setDispatched(null);
-      setStep(0);
-      setTermLogs((logs) => [...logs.slice(-6), '> reset: restored default enterprise scope']);
-    });
-  }, [pushSnapshot]);
+  const toggleOffering = useCallback((id: string) => {
+    setIds((current) =>
+      current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
+    );
+    setSubmittedCode(null);
+  }, []);
 
-  function chooseIndustry(i: number, item?: UseCase) {
-    if (i < 0 || i >= scopes.length) return;
-    pushSnapshot();
-    setUseCase(item);
-    setIndustry(i);
-    setIds(scopes[i].projects);
-  }
+  const togglePriority = useCallback((id: string) => {
+    setPriorityIds((current) => {
+      if (current.includes(id)) {
+        return current.filter((x) => x !== id);
+      }
+      if (current.length >= 3) {
+        return [...current.slice(1), id];
+      }
+      return [...current, id];
+    });
+    setSubmittedCode(null);
+  }, []);
 
   useEffect(() => {
     const section = document.getElementById('contact');
@@ -261,25 +163,16 @@ export function EngagementTerminal() {
       const id = (event as CustomEvent<string>).detail;
       if (projects.some((project) => project.id === id)) {
         setIds((current) => (current.includes(id) ? current : [...current, id]));
-        setSyncPulseKey((k) => k + 1);
       }
       setStep(1);
     };
     const change = (event: Event) => {
       const detail = (event as CustomEvent<{ industry: number; useCase?: UseCase }>).detail;
-      if (detail.industry >= 0 && detail.industry < scopes.length) {
-        setUseCase(detail.useCase);
-        setIndustry(detail.industry);
-        setIds(scopes[detail.industry].projects);
-        setSyncPulseKey((k) => k + 1);
-      }
+      chooseIndustry(detail.industry, detail.useCase);
       setStep(0);
     };
     const focus = () => {
       setStep(2);
-      requestAnimationFrame(() =>
-        section?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true }),
-      );
     };
     section?.addEventListener('scope:add', add);
     section?.addEventListener('scope:industry', change);
@@ -289,7 +182,7 @@ export function EngagementTerminal() {
       section?.removeEventListener('scope:industry', change);
       section?.removeEventListener('scope:focus', focus);
     };
-  }, []);
+  }, [chooseIndustry]);
 
   const toggleLetsTalk = () => {
     if (letsTalkRef.current && !reduced) {
@@ -305,7 +198,7 @@ export function EngagementTerminal() {
     if (!st || reduced) return;
     letsTalkFlipRef.current = null;
     Flip.from(st, {
-      duration: 0.36,
+      duration: 0.34,
       ease: 'power3.out',
       nested: true,
       clearProps: 'transform,width,height',
@@ -315,1183 +208,661 @@ export function EngagementTerminal() {
   const scope = scopes[industry];
   const scale = scales[scaleIndex];
   const selected = projects.filter((project) => ids.includes(project.id));
-  const specialties = skills
-    .flatMap((group) => group.items)
-    .filter((item) => 'scope' in item && item.scope === industry);
-  const allCapabilities = [
-    ...new Set([...specialties.map((item) => item.name), ...selected.flatMap((p) => p.tech)]),
-  ];
-  const matchingVertical = verticals[industry];
+  const selectedPriorities = priorityIds
+    .map((pid) => PRIORITY_OPTIONS.find((p) => p.id === pid))
+    .filter((p): p is (typeof PRIORITY_OPTIONS)[number] => Boolean(p));
 
-  // Live Estimate (weeks & engineer-weeks)
+  const allCapabilities = useMemo(() => {
+    const filtered = skills
+      .flatMap((group) => group.items)
+      .filter((item) => 'scope' in item && item.scope === industry);
+    return [...new Set([...filtered.map((item) => item.name), ...selected.flatMap((p) => p.tech)])];
+  }, [industry, selected]);
+
+  // Quiet estimate metrics
   const estimateWeeks =
     (edition === 'Advisory & Strategy' ? 3 : 6) +
     selected.length * 3 +
     scaleIndex * 4 +
     (useCase ? 1 : 0);
   const estimateEffort = estimateWeeks * (1 + Math.max(1, selected.length));
-  const scopeGrowthPct = Math.min(
-    100,
-    Math.round(
-      20 +
-        (selected.length / projects.length) * 40 +
-        (scaleIndex / Math.max(1, scales.length - 1)) * 25 +
-        (objective.trim() ? 10 : 0) +
-        (useCase ? 5 : 0),
-    ),
-  );
 
   const briefRefCode = useMemo(() => {
-    const sig =
+    const hash =
       edition.length +
-      industry * 41 +
-      selected.length * 19 +
+      industry * 43 +
+      selected.length * 17 +
       scaleIndex * 29 +
-      priorities.join('').length;
-    return `CTN-${String(1000 + (sig % 8999)).padStart(4, '0')}`;
-  }, [edition, industry, selected.length, scaleIndex, priorities]);
+      priorityIds.join('').length;
+    return `CTN-${String(1000 + (hash % 8999)).padStart(4, '0')}`;
+  }, [edition, industry, selected.length, scaleIndex, priorityIds]);
 
   const brief = useMemo(
     () =>
       [
-        `CENTILLION // EXECUTION BRIEF [${briefRefCode}]`,
+        `CENTILLION / EXECUTION ARCHITECTURE BRIEF (${briefRefCode})`,
         `Edition: ${edition}`,
-        `Organization: ${organization.trim() || 'Enterprise Prospect'}`,
-        `Operational Objective: ${
-          objective.trim() || 'Establish measurable production decisioning under governance'
-        }`,
+        `Organization: ${organization.trim() || 'Unspecified'}`,
         '',
-        '01 // TARGET PRACTICE',
-        `${scope.name} (${scale.name})`,
-        `Reference Focus: ${useCase?.name ?? scope.goal}`,
-        ...(useCase ? [`Topology: ${useCase.architecture}`] : []),
+        'TARGET INDUSTRY',
+        scope.name,
+        ...(useCase ? [`Reference use case: ${useCase.name}`, `Architecture: ${useCase.architecture}`] : []),
         '',
-        '02 // SELECTED OFFERINGS',
-        ...(selected.length
-          ? selected.map((p, idx) => `${idx + 1}. [${p.id}] ${p.title} -> ${p.architectureFlow.join(' / ')}`)
-          : ['(None selected — toggle chips in Step 02)']),
+        'DEPLOYMENT SCALE & OFFERINGS',
+        `${scale.name} — ${scale.topology}`,
+        ...selected.map((p, i) => `${i + 1}. ${p.title} (${p.architectureFlow.join(' -> ')})`),
         '',
-        '03 // PRIORITY RANKING (INERTIA ORDER)',
-        ...priorities.map((item, idx) => `P0${idx + 1}: ${item}`),
+        'TOP PRIORITIES',
+        ...(selectedPriorities.length
+          ? selectedPriorities.map((p, i) => `${i + 1}. ${p.title}`)
+          : ['1. Standard production governance']),
         '',
-        '04 // GOVERNANCE & READINESS GATE',
-        `Integrations: ${scope.integration}`,
-        `Gate: ${scale.gate}`,
-        `Estimate: ${estimateWeeks} weeks (${estimateEffort} eng-wks) · Scale ${scale.topology}`,
+        `Capabilities: ${allCapabilities.join(', ')}`,
+        `Indicative Estimate: ${estimateWeeks} weeks (${estimateEffort} engineer-weeks)`,
+        `Readiness Gate: ${scale.gate}`,
       ].join('\n'),
     [
       briefRefCode,
       edition,
       organization,
-      objective,
-      scope,
-      scale,
+      scope.name,
       useCase,
+      scale,
       selected,
-      priorities,
+      selectedPriorities,
+      allCapabilities,
       estimateWeeks,
       estimateEffort,
     ],
   );
 
-  const streamed = useStreamingBrief(brief, reduced);
-  const briefLines = useMemo(() => streamed.text.split('\n'), [streamed.text]);
+  const mailto =
+    `mailto:${contact.email}` +
+    `?subject=${encodeURIComponent(`Centillion Brief [${briefRefCode}] — ${scope.name}`)}` +
+    `&body=${encodeURIComponent(brief)}`;
 
-  useEffect(() => {
-    const el = termScrollRef.current;
-    if (el) {
-      el.scrollTop = el.scrollHeight;
-    }
-  }, [briefLines.length, termLogs.length]);
-
-  const copy = useCallback(async () => {
+  const copyBrief = async () => {
     try {
       await navigator.clipboard.writeText(brief);
       setCopiedBrief(brief);
-      setCopyError(false);
-      setTermLogs((logs) => [...logs.slice(-6), `> copy: wrote ${brief.length} chars to clipboard`]);
     } catch {
-      setCopyError(true);
-      setTermLogs((logs) => [...logs.slice(-6), '> copy: clipboard unavailable in context']);
+      // Clipboard fallback ignored quietly
     }
-  }, [brief]);
+  };
 
-  const exportBrief = useCallback(() => {
+  const exportBrief = () => {
     const url = URL.createObjectURL(new Blob([brief], { type: 'text/plain;charset=utf-8' }));
     const link = document.createElement('a');
     link.href = url;
     link.download = `centillion-${briefRefCode.toLowerCase()}.txt`;
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setTermLogs((logs) => [
-      ...logs.slice(-6),
-      `> export: downloaded centillion-${briefRefCode.toLowerCase()}.txt`,
-    ]);
-  }, [brief, briefRefCode]);
-
-  const mailto =
-    `mailto:${contact.email}` +
-    `?subject=${encodeURIComponent(`Centillion Scope [${briefRefCode}] / ${scope.name}`)}` +
-    `&body=${encodeURIComponent(brief)}`;
-
-  const triggerDispatch = useCallback(
-    (channel = 'Principal Email Handoff') => {
-      const ts = new Date().toISOString().replace('T', ' ').slice(0, 19) + ' UTC';
-      setDispatched({ code: briefRefCode, timestamp: ts, channel });
-      setHoldPct(0);
-      setTermLogs((logs) => [
-        ...logs.slice(-6),
-        `> dispatch: stamped ${briefRefCode} [${ts}] -> ${contact.email}`,
-      ]);
-      const link = document.createElement('a');
-      link.href = mailto;
-      link.click();
-    },
-    [briefRefCode, mailto],
-  );
-
-  const startHold = () => {
-    if (!selected.length) return;
-    if (reduced) {
-      triggerDispatch();
-      return;
-    }
-    cancelAnimationFrame(holdRafRef.current);
-    const start = performance.now();
-    const duration = 1000;
-    const stepHold = (now: number) => {
-      const p = Math.min(1, (now - start) / duration);
-      setHoldPct(Math.round(p * 100));
-      if (p < 1) {
-        holdRafRef.current = requestAnimationFrame(stepHold);
-      } else {
-        triggerDispatch();
-      }
-    };
-    holdRafRef.current = requestAnimationFrame(stepHold);
   };
 
-  const cancelHold = () => {
-    cancelAnimationFrame(holdRafRef.current);
-    setHoldPct(0);
+  const handleSendBrief = () => {
+    setSubmittedCode(briefRefCode);
   };
 
-  const goStep = useCallback((next: number) => {
-    const clamped = Math.max(0, Math.min(STEPS.length - 1, next));
-    withViewTransition(() => setStep(clamped));
-  }, []);
-
-  const toggleOffering = useCallback(
-    (id: string) => {
-      pushSnapshot();
-      setIds((current) =>
-        current.includes(id) ? current.filter((x) => x !== id) : [...current, id],
-      );
-    },
-    [pushSnapshot],
-  );
-
-  const movePriority = (idx: number, dir: -1 | 1) => {
-    const nextIdx = idx + dir;
-    if (nextIdx < 0 || nextIdx >= priorities.length) return;
-    pushSnapshot();
-    const copyList = [...priorities];
-    const [picked] = copyList.splice(idx, 1);
-    copyList.splice(nextIdx, 0, picked);
-    setPriorities(copyList);
-  };
-
-  const runTerminalCommand = (raw: string) => {
-    const cmd = raw.trim().toLowerCase();
-    if (!cmd) return;
-    setTermInput('');
-    if (cmd === 'help') {
-      setTermLogs((logs) => [
-        ...logs.slice(-5),
-        `$ ${cmd}`,
-        '> commands: help | undo | reset | copy | export | step 1..4',
-      ]);
-      return;
-    }
-    if (cmd === 'undo') {
-      undoLast();
-      return;
-    }
-    if (cmd === 'reset') {
-      resetScope();
-      return;
-    }
-    if (cmd === 'copy') {
-      void copy();
-      return;
-    }
-    if (cmd === 'export') {
-      exportBrief();
-      return;
-    }
-    if (cmd.startsWith('step ') || cmd.startsWith('goto ')) {
-      const num = Number(cmd.split(/\s+/)[1]);
-      if (num >= 1 && num <= 4) {
-        goStep(num - 1);
-        setTermLogs((logs) => [...logs.slice(-6), `$ ${cmd}`, `> jumped to Step 0${num}`]);
-        return;
-      }
-    }
-    setTermLogs((logs) => [...logs.slice(-6), `$ ${cmd}`, '> unknown command (try "help")']);
-  };
-
-  const handleSectionKeyDown = (e: ReactKeyboardEvent<HTMLElement>) => {
+  const handleKeyDown = (e: ReactKeyboardEvent<HTMLElement>) => {
     const target = e.target as HTMLElement;
-    const isField =
-      target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
-
-    if (e.key === 'Escape') {
-      if (isField) {
-        target.blur();
-      } else {
-        e.preventDefault();
-        resetScope();
-      }
-      return;
-    }
+    const isField = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA';
     if (isField) return;
 
     if (e.key === 'Enter' && target.tagName !== 'BUTTON' && target.tagName !== 'A') {
       e.preventDefault();
-      if (step < STEPS.length - 1) goStep(step + 1);
+      if (step < 3) setStep(step + 1);
     } else if (e.key === 'Backspace') {
       e.preventDefault();
-      if (step > 0) goStep(step - 1);
-    } else if (/^[1-9]$/.test(e.key)) {
+      if (step > 0) {
+        setSubmittedCode(null);
+        setStep(step - 1);
+      }
+    } else if (/^[1-6]$/.test(e.key)) {
       const idx = Number(e.key) - 1;
       if (step === 0 && idx < scopes.length) {
         e.preventDefault();
         chooseIndustry(idx);
-      } else if (step === 1 && idx < projects.length) {
+      } else if (step === 1) {
+        if (idx < projects.length) {
+          e.preventDefault();
+          toggleOffering(projects[idx].id);
+        } else if (idx - projects.length < scales.length) {
+          e.preventDefault();
+          setScale(idx - projects.length);
+        }
+      } else if (step === 2 && idx < PRIORITY_OPTIONS.length) {
         e.preventDefault();
-        toggleOffering(projects[idx].id);
-      } else if (step === 2 && idx < priorities.length) {
-        e.preventDefault();
-        movePriority(idx, idx > 0 ? -1 : 1);
+        togglePriority(PRIORITY_OPTIONS[idx].id);
       }
     }
   };
 
-  // Build selected basket items for Flip/Spring spring flight visualization
-  const basketItems = [
-    { key: `ind-${scope.name}`, label: scope.name, kind: 'INDUSTRY', removable: false },
-    ...(useCase
-      ? [{ key: `uc-${useCase.name}`, label: useCase.name, kind: 'BLUEPRINT', removable: true }]
-      : []),
-    ...selected.map((p) => ({
-      key: `off-${p.id}`,
-      id: p.id,
-      label: `[${p.id}] ${p.title.replace('Centillion ', '')}`,
-      kind: 'OFFERING',
-      removable: true,
-    })),
-  ];
-
-  const routeProgress = ((step + 1) / STEPS.length) * 100;
+  const progressPct = ((step + 1) / 4) * 100;
 
   return (
     <section
       id="contact"
-      className="ds-section"
+      className="ds-section ds-scope-spacious"
       aria-labelledby="scope-builder-title"
-      onKeyDown={handleSectionKeyDown}
+      onKeyDown={handleKeyDown}
     >
-      <div className="ds-container">
-        <header data-section-motion className="ds-section-header">
-          <div data-section-track className="ds-type-micro">
-            <span>07 / 07 — ENGAGEMENT SCOPE BUILDER</span>
-          </div>
-
-          <div className="ds-section-header-row">
-            <h2 id="scope-builder-title" data-section-title className="ds-type-h2">
-              Configure your <em className="kw-paren">(production)</em>{' '}
-              <span className="kw-marker">brief.</span>
-            </h2>
-
-            <div className="flex flex-col items-start sm:items-end gap-3">
-              <p className="ds-type-lead ds-section-sub sm:text-right">{contact.subheading}</p>
-
-              {/* Segmented Edition Switch + Flip-Expanded Let's Talk */}
-              <div ref={letsTalkRef} className="flex flex-wrap items-center gap-2.5">
-                <div className="ds-edition-toggle" role="group" aria-label="Engagement edition">
-                  {EDITIONS.map((ed) => (
+      <div className="ds-scope-column">
+        {/* Top Controls Row: Edition Segmented Pill + Flip Let's Talk + Quiet Estimate Corner */}
+        <div className="ds-scope-topbar">
+          <div className="flex flex-wrap items-center gap-3">
+            <LayoutGroup id="scope-edition">
+              <div className="ds-edition-control" role="group" aria-label="Engagement edition">
+                {EDITIONS.map((ed) => {
+                  const active = edition === ed;
+                  return (
                     <button
                       key={ed}
                       type="button"
                       data-ds
-                      aria-pressed={edition === ed}
-                      className="ds-edition-btn"
+                      aria-pressed={active}
+                      className="ds-edition-option"
                       onClick={() => {
-                        pushSnapshot();
-                        withViewTransition(() => setEdition(ed));
+                        setEdition(ed);
+                        setSubmittedCode(null);
                       }}
                     >
-                      <RollText text={ed} />
+                      {active && (
+                        <motion.span
+                          layoutId={reduced ? undefined : 'edition-pill'}
+                          className="ds-edition-pill"
+                          transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        />
+                      )}
+                      <span className="ds-edition-text">{ed}</span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
+              </div>
+            </LayoutGroup>
 
-                {!letsTalkOpen ? (
+            <div ref={letsTalkRef}>
+              {!letsTalkOpen ? (
+                <button
+                  type="button"
+                  data-ds
+                  data-flip-talk="box"
+                  data-cursor="OPEN"
+                  className="ds-btn-secondary py-2 px-4 text-sm"
+                  aria-expanded={false}
+                  onClick={toggleLetsTalk}
+                >
+                  <RollText text="Let's talk" />
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </button>
+              ) : (
+                <div
+                  data-flip-talk="box"
+                  className="ds-talk-flip-group"
+                  role="group"
+                  aria-label="Contact options"
+                >
+                  <a href={mailto} data-ds className="ds-talk-flip-link">
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                    <RollText text="Email" />
+                  </a>
                   <button
                     type="button"
                     data-ds
-                    data-magnetic
-                    data-flip-talk="container"
-                    data-cursor="OPEN"
-                    className="ds-btn-secondary py-2 px-4"
-                    aria-expanded={false}
+                    className="ds-talk-flip-link"
+                    onClick={() => {
+                      setStep(3);
+                      toggleLetsTalk();
+                    }}
+                  >
+                    <Calendar className="h-4 w-4" aria-hidden="true" />
+                    <RollText text="Book a call" />
+                  </button>
+                  <button
+                    type="button"
+                    data-ds
+                    aria-label="Close contact options"
+                    className="ds-talk-flip-close"
                     onClick={toggleLetsTalk}
                   >
-                    <RollText text="Let's talk" />
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <X className="h-4 w-4" aria-hidden="true" />
                   </button>
-                ) : (
-                  <div
-                    data-flip-talk="container"
-                    className="ds-talk-expanded"
-                    role="group"
-                    aria-label="Direct contact channels"
-                  >
-                    <a
-                      href={`mailto:${contact.email}?subject=${encodeURIComponent(
-                        `Centillion ${edition} Inquiry`,
-                      )}`}
-                      data-ds
-                      className="ds-chip"
-                    >
-                      <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                      <RollText text="01 // Email" />
-                    </a>
-                    <button
-                      type="button"
-                      data-ds
-                      className="ds-chip"
-                      onClick={() => {
-                        pushSnapshot();
-                        setObjective((cur) =>
-                          cur.trim()
-                            ? cur
-                            : 'Schedule technical architecture discovery call with principals.',
-                        );
-                        goStep(3);
-                        toggleLetsTalk();
-                      }}
-                    >
-                      <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
-                      <RollText text="02 // Book a call" />
-                    </button>
-                    <button
-                      type="button"
-                      data-ds
-                      aria-label="Collapse contact options"
-                      className="ds-chip px-2"
-                      onClick={toggleLetsTalk}
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
           </div>
-        </header>
 
-        {/* Stepper: Drawn route line with travelling marker (not 4 static boxes) */}
-        <div className="ds-scope-route-wrap">
-          <svg className="ds-scope-route-svg" viewBox="0 0 1000 16" preserveAspectRatio="none" aria-hidden="true">
-            <line x1="0" y1="8" x2="1000" y2="8" stroke="#E5E5E5" strokeWidth="2" />
-            <line
-              x1="0"
-              y1="8"
-              x2="1000"
-              y2="8"
-              stroke="#000000"
-              strokeWidth="2.5"
-              strokeDasharray="1000"
-              strokeDashoffset={String(1000 * (1 - routeProgress / 100))}
-              style={{ transition: reduced ? 'none' : 'stroke-dashoffset 320ms cubic-bezier(0.16, 1, 0.3, 1)' }}
-            />
-            <circle
-              cx={Math.max(8, Math.min(992, routeProgress * 10))}
-              cy="8"
-              r="5.5"
-              fill="#000000"
-              style={{ transition: reduced ? 'none' : 'cx 320ms cubic-bezier(0.16, 1, 0.3, 1)' }}
-            />
-          </svg>
+          {/* Quiet Estimate Corner Card (only 2 odometer numbers) */}
+          <aside className="ds-quiet-estimate" aria-label="Indicative scope estimate">
+            <div className="ds-quiet-metric">
+              <strong className="ds-quiet-val">
+                <ScopeOdometer value={estimateWeeks} />
+              </strong>
+              <span className="ds-quiet-label">weeks</span>
+            </div>
+            <div className="ds-quiet-divider" aria-hidden="true" />
+            <div className="ds-quiet-metric">
+              <strong className="ds-quiet-val">
+                <ScopeOdometer value={estimateEffort} />
+              </strong>
+              <span className="ds-quiet-label">effort</span>
+            </div>
+          </aside>
+        </div>
 
-          <div className="ds-scope-route-steps" role="tablist" aria-label="Scope builder steps">
-            {STEPS.map((item) => {
-              const active = step === item.id;
-              return (
-                <button
-                  key={item.code}
-                  type="button"
-                  role="tab"
-                  data-ds
-                  data-cursor="VIEW"
-                  aria-selected={active}
-                  className="ds-scope-route-node"
-                  onClick={() => goStep(item.id)}
-                >
-                  <span className="ds-route-pip" aria-hidden="true">
-                    {item.code}
-                  </span>
-                  <span className="ds-route-label">
-                    <RollText text={item.title} />
-                  </span>
-                </button>
-              );
-            })}
+        {/* Slim 2px Progress Line + "Step X of 4" (no boxes) */}
+        <div className="ds-slim-progress-block">
+          <div className="flex items-center justify-between gap-4 mb-3">
+            <span className="text-base font-medium text-[var(--ds-ink)]">
+              Step {step + 1} of 4
+            </span>
+            <span className="text-sm text-[var(--ds-gray-500)]">07 — Scope Builder</span>
+          </div>
+          <div className="ds-slim-track" aria-hidden="true">
+            <div className="ds-slim-fill" style={{ width: `${progressPct}%` }} />
           </div>
         </div>
 
-        {/* Physical Scope Basket + Live Odometer Estimates */}
-        <LayoutGroup id="scope-basket-group">
-          <div className="ds-scope-basket-bar">
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 mb-2">
-                <span className="ds-type-micro">ACTIVE SCOPE BASKET ({basketItems.length})</span>
-                <span className="ds-type-micro opacity-60">
-                  · CLICK CHIPS BELOW TO SNAP INTO BASKET
-                </span>
+        {/* Single-question-per-screen Flow */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={submittedCode ? `confirmed-${submittedCode}` : `step-${step}`}
+            initial={reduced ? false : { opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduced ? undefined : { opacity: 0, y: -18 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
+            className="ds-question-stage"
+          >
+            {step === 0 && (
+              <div>
+                <h2 id="scope-builder-title" className="ds-question-title">
+                  Which regulated industry are you transforming?
+                </h2>
+                <p className="ds-question-helper">
+                  Select your primary practice environment to tailor architectures and compliance
+                  controls.
+                </p>
+
+                <div className="ds-option-list" role="radiogroup" aria-label="Target industry">
+                  {scopes.map((item, i) => {
+                    const selectedRow = industry === i;
+                    return (
+                      <button
+                        key={item.name}
+                        id={`scope-industry-${i}`}
+                        type="button"
+                        data-ds
+                        role="radio"
+                        aria-checked={selectedRow}
+                        className="ds-option-row group"
+                        data-selected={selectedRow}
+                        onClick={() => chooseIndustry(i)}
+                      >
+                        <div className="ds-option-copy">
+                          <span className="ds-option-title">
+                            <RollText text={item.name} />
+                          </span>
+                          <span className="ds-option-desc">{item.goal}</span>
+                        </div>
+                        <div className="ds-option-end">
+                          <DrawnCheck checked={selectedRow} reduced={reduced} />
+                          <ArrowRight className="ds-option-arrow h-5 w-5" aria-hidden="true" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <AnimatePresence initial={false}>
-                  {basketItems.map((bItem) => (
-                    <motion.span
-                      key={bItem.key}
-                      layout={!reduced}
-                      layoutId={reduced ? undefined : `basket-chip-${bItem.key}`}
-                      initial={reduced ? false : { opacity: 0, scale: 0.85, y: 8 }}
-                      animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={reduced ? undefined : { opacity: 0, scale: 0.85, y: -8 }}
-                      transition={MOTION_RULES.spring.snappy}
-                      className="ds-basket-chip"
-                    >
-                      <span className="font-mono text-[10px] opacity-65">{bItem.kind}</span>
-                      <strong>{bItem.label}</strong>
-                      {bItem.removable && (
+            )}
+
+            {step === 1 && (
+              <div>
+                <h2 id="scope-builder-title" className="ds-question-title">
+                  Which offerings &amp; scale do you need?
+                </h2>
+                <p className="ds-question-helper">
+                  Toggle one or more core practices below, then set your deployment scale.
+                </p>
+
+                <div className="ds-option-list" role="group" aria-label="Platform offerings">
+                  {projects.map((project) => {
+                    const active = ids.includes(project.id);
+                    return (
+                      <button
+                        key={project.id}
+                        type="button"
+                        data-ds
+                        aria-pressed={active}
+                        className="ds-option-row group"
+                        data-selected={active}
+                        onClick={() => toggleOffering(project.id)}
+                      >
+                        <div className="ds-option-copy">
+                          <span className="ds-option-title">
+                            <RollText text={project.title} />
+                          </span>
+                          <span className="ds-option-desc">{project.description}</span>
+                        </div>
+                        <div className="ds-option-end">
+                          <DrawnCheck checked={active} reduced={reduced} />
+                          <ArrowRight className="ds-option-arrow h-5 w-5" aria-hidden="true" />
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="mt-10">
+                  <p className="text-base font-medium text-[var(--ds-ink)] mb-4">
+                    Deployment scale
+                  </p>
+                  <div className="ds-option-list" role="radiogroup" aria-label="Deployment scale">
+                    {scales.map((item, i) => {
+                      const activeScale = scaleIndex === i;
+                      return (
                         <button
+                          key={item.name}
                           type="button"
                           data-ds
-                          aria-label={`Remove ${bItem.label}`}
-                          className="ds-basket-remove"
+                          role="radio"
+                          aria-checked={activeScale}
+                          className="ds-option-row group"
+                          data-selected={activeScale}
                           onClick={() => {
-                            if (bItem.key.startsWith('uc-')) {
-                              pushSnapshot();
-                              setUseCase(undefined);
-                            } else if ('id' in bItem && bItem.id) {
-                              toggleOffering(bItem.id);
-                            }
+                            setScale(i);
+                            setSubmittedCode(null);
                           }}
                         >
-                          <X className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      )}
-                    </motion.span>
-                  ))}
-                </AnimatePresence>
-              </div>
-            </div>
-
-            <div className="ds-scope-estimate-box" aria-live="polite">
-              <div>
-                <span className="ds-type-micro block">Est. Duration</span>
-                <div className="font-display text-xl sm:text-2xl font-medium">
-                  <ScopeOdometer value={estimateWeeks} />{' '}
-                  <small className="font-mono text-[11px] uppercase">wks</small>
-                </div>
-              </div>
-              <div>
-                <span className="ds-type-micro block">Indicative Effort</span>
-                <div className="font-display text-xl sm:text-2xl font-medium">
-                  <ScopeOdometer value={estimateEffort} />{' '}
-                  <small className="font-mono text-[11px] uppercase">eng-wks</small>
-                </div>
-              </div>
-              <div className="ds-estimate-bar-wrap">
-                <div className="flex items-center justify-between font-mono text-[10px] mb-1">
-                  <span>SCOPE DENSITY</span>
-                  <span>{scopeGrowthPct}%</span>
-                </div>
-                <div className="ds-estimate-bar-track">
-                  <div
-                    className="ds-estimate-bar-fill"
-                    style={{ width: `${scopeGrowthPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className="ds-scope-split">
-            <div className="ds-scope-card">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={step}
-                  initial={reduced ? false : { opacity: 0, x: 14 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={reduced ? undefined : { opacity: 0, x: -14 }}
-                  transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
-                >
-                  {step === 0 && (
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-                        <div>
-                          <span className="ds-type-micro block mb-1">Step 01 / 04</span>
-                          <h3 className="ds-type-h3 m-0">Select target industry or practice</h3>
-                        </div>
-                        <span className="ds-sticker">{scope.name}</span>
-                      </div>
-
-                      <div className="ds-scope-industry-grid" role="group" aria-label="Target industry">
-                        {scopes.map((item, i) => {
-                          const pressed = i === industry;
-                          return (
-                            <button
-                              key={item.name}
-                              id={`scope-industry-${i}`}
-                              type="button"
-                              data-ds
-                              aria-pressed={pressed}
-                              className="ds-scope-choice"
-                              onClick={() => chooseIndustry(i)}
-                            >
-                              <div className="flex items-center justify-between w-full">
-                                <span className="ds-type-micro">KEY [0{i + 1}]</span>
-                                {!pressed && (
-                                  <motion.span
-                                    layoutId={reduced ? undefined : `basket-chip-ind-${item.name}`}
-                                    className="font-mono text-[10px] uppercase opacity-70"
-                                  >
-                                    + SNAP
-                                  </motion.span>
-                                )}
-                              </div>
-                              <strong className="font-display text-base font-medium">{item.name}</strong>
-                              <span className="text-xs opacity-80">{item.goal}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-
-                      {matchingVertical && (
-                        <div className="mt-6 pt-6 border-t border-[var(--ds-border)]">
-                          <span className="ds-type-micro block mb-3">
-                            Optional: snap vertical blueprint into basket
-                          </span>
-                          <div className="flex flex-wrap gap-2">
-                            {matchingVertical.useCases.map((uc) => {
-                              const picked = useCase?.name === uc.name;
-                              return (
-                                <button
-                                  key={uc.name}
-                                  type="button"
-                                  data-ds
-                                  className="ds-chip"
-                                  aria-pressed={picked}
-                                  onClick={() => {
-                                    pushSnapshot();
-                                    setUseCase((current) =>
-                                      current?.name === uc.name ? undefined : uc,
-                                    );
-                                  }}
-                                >
-                                  {!picked && (
-                                    <motion.span
-                                      layoutId={reduced ? undefined : `basket-chip-uc-${uc.name}`}
-                                      aria-hidden="true"
-                                    >
-                                      +
-                                    </motion.span>
-                                  )}
-                                  <RollText text={uc.name} />
-                                </button>
-                              );
-                            })}
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {step === 1 && (
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-                        <div>
-                          <span className="ds-type-micro block mb-1">Step 02 / 04</span>
-                          <h3 className="ds-type-h3 m-0">
-                            Snap offerings &amp; deployment scale
-                          </h3>
-                        </div>
-                        <span className="ds-sticker ds-sticker--inverted">
-                          {selected.length} / {projects.length} snapped
-                        </span>
-                      </div>
-
-                      <div className="mb-6">
-                        <span className="ds-type-micro block mb-3">Deployment scale</span>
-                        <div className="ds-scope-industry-grid" role="group" aria-label="Deployment scale">
-                          {scales.map((item, i) => (
-                            <button
-                              key={item.name}
-                              type="button"
-                              data-ds
-                              aria-pressed={scaleIndex === i}
-                              className="ds-scope-choice"
-                              onClick={() => {
-                                pushSnapshot();
-                                setScale(i);
-                              }}
-                            >
-                              <span className="ds-type-micro">Scale 0{i + 1}</span>
-                              <strong className="font-display text-base font-medium">{item.name}</strong>
-                              <span className="text-xs opacity-80">{item.topology}</span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-
-                      <div>
-                        <span className="ds-type-micro block mb-3">
-                          Architecture offerings (press keys 1–{projects.length} or click)
-                        </span>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {projects.map((project, idx) => {
-                            const active = ids.includes(project.id);
-                            return (
-                              <button
-                                key={project.id}
-                                type="button"
-                                data-ds
-                                aria-pressed={active}
-                                className="ds-scope-choice"
-                                onClick={() => toggleOffering(project.id)}
-                              >
-                                <div className="flex w-full items-center justify-between">
-                                  <span className="ds-type-micro">
-                                    [0{idx + 1}] OFFERING // {project.id}
-                                  </span>
-                                  {!active ? (
-                                    <motion.span
-                                      layoutId={
-                                        reduced ? undefined : `basket-chip-off-${project.id}`
-                                      }
-                                      className="font-mono text-[10px]"
-                                    >
-                                      ○ SNAP IN
-                                    </motion.span>
-                                  ) : (
-                                    <span className="font-mono text-[10px]">● IN BASKET</span>
-                                  )}
-                                </div>
-                                <strong className="font-display text-base font-medium">
-                                  {project.title}
-                                </strong>
-                                <span className="text-xs opacity-80">{project.category}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="mt-6 pt-6 border-t border-[var(--ds-border)]">
-                        <span className="ds-type-micro block mb-3">
-                          Included technical capabilities (inspect)
-                        </span>
-                        <div className="flex flex-wrap gap-2">
-                          {allCapabilities.map((cap) => {
-                            const detail = skills
-                              .flatMap((g) => g.items)
-                              .find((item) => item.name === cap);
-                            return (
-                              <button
-                                key={cap}
-                                type="button"
-                                data-ds
-                                data-cursor="OPEN"
-                                className="ds-chip"
-                                aria-haspopup="dialog"
-                                onClick={() =>
-                                  inspect({
-                                    title: cap,
-                                    fields: {
-                                      target_industry: scope.name,
-                                      specification:
-                                        detail?.impact ?? 'Core Centillion platform capability',
-                                      governance_context: scope.governance,
-                                    },
-                                  })
-                                }
-                              >
-                                <RollText text={`${cap} ↗`} />
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {step === 2 && (
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-                        <div>
-                          <span className="ds-type-micro block mb-1">Step 03 / 04</span>
-                          <h3 className="ds-type-h3 m-0">
-                            Organization &amp; drag-to-rank objectives
-                          </h3>
-                        </div>
-                        <span className="ds-sticker">DRAG TO RANK</span>
-                      </div>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                        <div className="flex flex-col gap-4">
-                          <label className="block">
-                            <span className="ds-type-micro block mb-2">Organization</span>
-                            <input
-                              data-ds
-                              className="ds-scope-input"
-                              maxLength={100}
-                              value={organization}
-                              placeholder="Organization name"
-                              onChange={(e) => setOrganization(e.target.value)}
-                            />
-                          </label>
-
-                          <label className="block">
-                            <span className="ds-type-micro block mb-2">Operational objective</span>
-                            <textarea
-                              data-ds
-                              className="ds-scope-input min-h-[104px]"
-                              maxLength={280}
-                              value={objective}
-                              placeholder="Target decisioning, compliance gate, or latency goal"
-                              onChange={(e) => setObjective(e.target.value)}
-                            />
-                          </label>
-                        </div>
-
-                        <div>
-                          <span className="ds-type-micro block mb-2">
-                            Priority Ranking (drag cards · written to live brief)
-                          </span>
-                          <Reorder.Group
-                            axis="y"
-                            values={priorities}
-                            onReorder={(nextOrder) => {
-                              pushSnapshot();
-                              setPriorities(nextOrder);
-                            }}
-                            className="ds-priority-list"
-                          >
-                            {priorities.map((item, idx) => (
-                              <Reorder.Item
-                                key={item}
-                                value={item}
-                                data-cursor="DRAG"
-                                className="ds-priority-item"
-                              >
-                                <div className="flex items-center gap-2.5 min-w-0">
-                                  <GripVertical
-                                    className="h-4 w-4 shrink-0 opacity-60"
-                                    aria-hidden="true"
-                                  />
-                                  <span className="font-mono text-xs shrink-0 font-semibold">
-                                    P0{idx + 1}
-                                  </span>
-                                  <span className="text-xs sm:text-sm font-medium truncate">
-                                    {item}
-                                  </span>
-                                </div>
-                                <div className="flex items-center gap-1 shrink-0">
-                                  <button
-                                    type="button"
-                                    data-ds
-                                    aria-label={`Move ${item} up`}
-                                    disabled={idx === 0}
-                                    className="ds-chip px-1.5 py-1"
-                                    onClick={() => movePriority(idx, -1)}
-                                  >
-                                    <ArrowUp className="h-3 w-3" aria-hidden="true" />
-                                  </button>
-                                  <button
-                                    type="button"
-                                    data-ds
-                                    aria-label={`Move ${item} down`}
-                                    disabled={idx === priorities.length - 1}
-                                    className="ds-chip px-1.5 py-1"
-                                    onClick={() => movePriority(idx, 1)}
-                                  >
-                                    <ArrowDown className="h-3 w-3" aria-hidden="true" />
-                                  </button>
-                                </div>
-                              </Reorder.Item>
-                            ))}
-                          </Reorder.Group>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {step === 3 && (
-                    <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
-                        <div>
-                          <span className="ds-type-micro block mb-1">Step 04 / 04 · REVIEW</span>
-                          <h3 className="ds-type-h3 m-0">Structured scope summary</h3>
-                        </div>
-                        <span className="ds-sticker">{briefRefCode}</span>
-                      </div>
-
-                      {/* Numbered 001 / summary rows — brief lives ONLY in right terminal */}
-                      <ol className="ds-summary-rows" aria-label="Configured scope summary">
-                        <li>
-                          <span className="ds-type-micro">001 /</span>
-                          <div>
-                            <span className="ds-type-micro block opacity-65">Edition &amp; Scale</span>
-                            <strong>
-                              {edition} · {scale.name} ({scale.topology})
-                            </strong>
-                          </div>
-                        </li>
-                        <li>
-                          <span className="ds-type-micro">002 /</span>
-                          <div>
-                            <span className="ds-type-micro block opacity-65">Industry &amp; Focus</span>
-                            <strong>
-                              {scope.name}
-                              {useCase ? ` — ${useCase.name}` : ''}
-                            </strong>
-                          </div>
-                        </li>
-                        <li>
-                          <span className="ds-type-micro">003 /</span>
-                          <div>
-                            <span className="ds-type-micro block opacity-65">
-                              Snapped Offerings ({selected.length})
+                          <div className="ds-option-copy">
+                            <span className="ds-option-title">
+                              <RollText text={item.name} />
                             </span>
-                            <strong>
-                              {selected.length
-                                ? selected.map((p) => `[${p.id}] ${p.title}`).join(', ')
-                                : 'None selected'}
-                            </strong>
+                            <span className="ds-option-desc">{item.topology}</span>
                           </div>
-                        </li>
-                        <li>
-                          <span className="ds-type-micro">004 /</span>
-                          <div>
-                            <span className="ds-type-micro block opacity-65">
-                              Ranked Priority #1 &amp; Objective
+                          <div className="ds-option-end">
+                            <DrawnCheck checked={activeScale} reduced={reduced} />
+                            <ArrowRight className="ds-option-arrow h-5 w-5" aria-hidden="true" />
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {step === 2 && (
+              <div>
+                <h2 id="scope-builder-title" className="ds-question-title">
+                  Which three priorities matter most?
+                </h2>
+                <p className="ds-question-helper">
+                  Pick up to 3 outcomes — numbered 1, 2, 3 in the order chosen.
+                </p>
+
+                <div className="ds-option-list" role="group" aria-label="Engagement priorities">
+                  {PRIORITY_OPTIONS.map((item) => {
+                    const orderIdx = priorityIds.indexOf(item.id);
+                    const picked = orderIdx >= 0;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        data-ds
+                        aria-pressed={picked}
+                        className="ds-option-row group"
+                        data-selected={picked}
+                        onClick={() => togglePriority(item.id)}
+                      >
+                        <div className="ds-option-copy">
+                          <span className="ds-option-title">
+                            <RollText text={item.title} />
+                          </span>
+                          <span className="ds-option-desc">{item.desc}</span>
+                        </div>
+                        <div className="ds-option-end">
+                          {picked && (
+                            <span className="ds-priority-rank" aria-label={`Priority ${orderIdx + 1}`}>
+                              {orderIdx + 1}
                             </span>
-                            <strong>
-                              P01: {priorities[0]} · {organization.trim() || 'Enterprise Prospect'}
-                            </strong>
-                          </div>
-                        </li>
-                      </ol>
-
-                      <div className="flex flex-wrap items-center gap-3 mt-5">
-                        <button
-                          type="button"
-                          data-ds
-                          data-magnetic
-                          data-cursor="OPEN"
-                          className="ds-btn-secondary"
-                          disabled={!selected.length}
-                          onClick={copy}
-                        >
-                          {copiedBrief === brief ? (
-                            <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                           )}
-                          <RollText text={copiedBrief === brief ? 'Copied ✓' : 'Copy brief'} />
-                        </button>
-
-                        <button
-                          type="button"
-                          data-ds
-                          data-magnetic
-                          data-cursor="OPEN"
-                          className="ds-btn-secondary"
-                          disabled={!selected.length}
-                          onClick={exportBrief}
-                        >
-                          <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                          <RollText text="Export .txt" />
-                        </button>
-
-                        {selected.length > 0 && (
-                          <button
-                            type="button"
-                            data-ds
-                            data-magnetic
-                            data-cursor="OPEN"
-                            className="ds-hold-dispatch-btn"
-                            onPointerDown={startHold}
-                            onPointerUp={cancelHold}
-                            onPointerLeave={cancelHold}
-                            onPointerCancel={cancelHold}
-                            onKeyDown={(e) => {
-                              if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
-                                e.preventDefault();
-                                startHold();
-                              }
-                            }}
-                            onKeyUp={(e) => {
-                              if (e.key === ' ' || e.key === 'Enter') {
-                                cancelHold();
-                              }
-                            }}
-                            onClick={() => {
-                              if (reduced) triggerDispatch();
-                            }}
-                          >
-                            <svg
-                              className="ds-hold-ring"
-                              viewBox="0 0 24 24"
-                              aria-hidden="true"
-                            >
-                              <circle
-                                cx="12"
-                                cy="12"
-                                r="9"
-                                fill="none"
-                                stroke="rgba(255,255,255,0.28)"
-                                strokeWidth="2.5"
-                              />
-                              <circle
-                                cx="12"
-                                cy="12"
-                                r="9"
-                                fill="none"
-                                stroke="#FFFFFF"
-                                strokeWidth="2.5"
-                                strokeDasharray="56.55"
-                                strokeDashoffset={56.55 * (1 - holdPct / 100)}
-                                transform="rotate(-90 12 12)"
-                              />
-                            </svg>
-                            <Mail className="h-3.5 w-3.5" aria-hidden="true" />
-                            <RollText
-                              text={
-                                holdPct > 0
-                                  ? `Holding… ${holdPct}%`
-                                  : 'Hold 1s to Dispatch via email'
-                              }
-                            />
-                          </button>
-                        )}
-                      </div>
-
-                      {/* Slotted Printed Thermal Receipt Success Moment (zero confetti) */}
-                      <div className="ds-ticket-slot-wrap">
-                        <AnimatePresence>
-                          {dispatched && (
-                            <motion.div
-                              initial={reduced ? false : { y: '-100%', opacity: 0.4 }}
-                              animate={{ y: '0%', opacity: 1 }}
-                              exit={reduced ? undefined : { y: '-100%', opacity: 0 }}
-                              transition={{ duration: 0.48, ease: [0.16, 1, 0.3, 1] }}
-                              className="ds-printed-ticket"
-                              role="status"
-                            >
-                              <div className="ds-ticket-perforation" aria-hidden="true">
-                                <span>············ PRINTED PRINCIPAL DISPATCH TICKET ············</span>
-                              </div>
-
-                              <div className="flex flex-wrap items-start justify-between gap-4 mb-3">
-                                <div>
-                                  <span className="ds-type-micro block">
-                                    REF: {dispatched.code} · {dispatched.timestamp}
-                                  </span>
-                                  <span className="font-mono text-[10px] opacity-70 block mt-0.5">
-                                    COORD: 37.7749° N, 122.4194° W · {contact.email}
-                                  </span>
-                                </div>
-
-                                <motion.div
-                                  initial={reduced ? false : { scale: 1.55, opacity: 0, rotate: -14 }}
-                                  animate={{ scale: 1, opacity: 1, rotate: -3 }}
-                                  transition={{
-                                    type: 'spring',
-                                    stiffness: 460,
-                                    damping: 20,
-                                    delay: reduced ? 0 : 0.2,
-                                  }}
-                                  className="ds-dispatched-stamp"
-                                >
-                                  <Stamp className="h-3.5 w-3.5" aria-hidden="true" />
-                                  <span>DISPATCHED</span>
-                                </motion.div>
-                              </div>
-
-                              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-dashed border-[var(--ds-border-mid)]">
-                                <ReceiptBarcode seed={dispatched.code} />
-                                <div className="flex items-center gap-2">
-                                  <span className="font-mono text-[10px] uppercase opacity-75">
-                                    {estimateWeeks} WKS · {estimateEffort} ENG-WKS
-                                  </span>
-                                  <button
-                                    type="button"
-                                    data-ds
-                                    className="ds-chip"
-                                    onClick={() => setDispatched(null)}
-                                  >
-                                    <RollText text="Close receipt" />
-                                  </button>
-                                </div>
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
-                      </div>
-
-                      {copyError && (
-                        <p role="status" className="text-xs mt-3">
-                          Clipboard unavailable. Use the right terminal command `export` or `DISPATCH`.
-                        </p>
-                      )}
-                    </div>
-                  )}
-                </motion.div>
-              </AnimatePresence>
-
-              <div className="ds-scope-nav-row">
-                <button
-                  type="button"
-                  data-ds
-                  className="ds-chip"
-                  disabled={step === 0}
-                  onClick={() => goStep(step - 1)}
-                >
-                  <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-                  <RollText text="Previous" />
-                </button>
-
-                <div className="ds-key-hints" aria-hidden="true">
-                  <kbd>ENTER</kbd> next · <kbd>BACKSPACE</kbd> prev · <kbd>1–9</kbd> select ·{' '}
-                  <kbd>ESC</kbd> reset
+                          <DrawnCheck checked={picked} reduced={reduced} />
+                        </div>
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {step < STEPS.length - 1 ? (
+                <div className="mt-8">
+                  <label className="block">
+                    <span className="block text-sm text-[var(--ds-gray-700)] mb-2">
+                      Organization name (optional)
+                    </span>
+                    <input
+                      data-ds
+                      className="ds-scope-clean-input"
+                      maxLength={100}
+                      value={organization}
+                      placeholder="Your organization or program team"
+                      onChange={(e) => setOrganization(e.target.value)}
+                    />
+                  </label>
+                </div>
+              </div>
+            )}
+
+            {step === 3 && !submittedCode && (
+              <div>
+                <h2 id="scope-builder-title" className="ds-question-title">
+                  Review your scoped brief.
+                </h2>
+                <p className="ds-question-helper">
+                  Confirm your selections below and send directly to Centillion principals.
+                </p>
+
+                <ol className="ds-clean-summary" aria-label="Scope summary">
+                  <li>
+                    <span className="ds-clean-summary-num">001 / Edition</span>
+                    <div className="ds-clean-summary-val">
+                      {edition} — {scale.name} ({scale.topology})
+                    </div>
+                  </li>
+                  <li>
+                    <span className="ds-clean-summary-num">002 / Industry</span>
+                    <div className="ds-clean-summary-val">
+                      {scope.name}
+                      {useCase ? ` · ${useCase.name}` : ''}
+                    </div>
+                  </li>
+                  <li>
+                    <span className="ds-clean-summary-num">003 / Offerings</span>
+                    <div className="ds-clean-summary-val">
+                      {selected.length
+                        ? selected.map((p) => p.title).join(' · ')
+                        : 'No offering selected'}
+                    </div>
+                  </li>
+                  <li>
+                    <span className="ds-clean-summary-num">004 / Priorities</span>
+                    <div className="ds-clean-summary-val">
+                      {selectedPriorities.length
+                        ? selectedPriorities.map((p, idx) => `${idx + 1}. ${p.title}`).join(' · ')
+                        : 'Standard production governance'}
+                    </div>
+                  </li>
+                </ol>
+
+                <div className="mt-10 flex flex-wrap items-center gap-4">
                   <button
                     type="button"
                     data-ds
                     data-magnetic
-                    data-cursor="VIEW"
-                    className="ds-btn-primary"
-                    onClick={() => goStep(step + 1)}
+                    data-cursor="OPEN"
+                    className="ds-btn-primary text-base py-4 px-8"
+                    disabled={!selected.length}
+                    onClick={handleSendBrief}
                   >
-                    <RollText text="Next step" />
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <RollText text="Send brief" />
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                   </button>
-                ) : (
-                  <button type="button" data-ds className="ds-chip" onClick={resetScope}>
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                    <RollText text="Reset scope" />
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {/* Right Dark Panel / Mobile Bottom Sheet: ONLY location of the live brief */}
-            <aside
-              className={`ds-scope-live-terminal ${sheetOpen ? 'is-expanded' : ''}`}
-              aria-label="Live execution brief console"
-            >
-              <div className="ds-terminal-topbar">
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Terminal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-white truncate">
-                    brief.txt · {briefRefCode}
-                  </span>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0">
-                  <span
-                    key={syncPulseKey}
-                    className={`ds-sync-pill ${streamed.typing ? 'is-streaming' : 'is-synced'}`}
-                  >
-                    <span className="ds-sync-dot" aria-hidden="true" />
-                    <span>{streamed.typing ? 'STREAMING' : 'SYNCED'}</span>
-                  </span>
 
                   <button
                     type="button"
                     data-ds
-                    className="ds-sheet-toggle"
-                    aria-expanded={sheetOpen}
-                    onClick={() => setSheetOpen((v) => !v)}
+                    data-cursor="OPEN"
+                    className="ds-btn-secondary text-sm py-3.5 px-5"
+                    disabled={!selected.length}
+                    onClick={copyBrief}
                   >
-                    {sheetOpen ? (
-                      <ChevronDown className="h-4 w-4" aria-hidden="true" />
+                    {copiedBrief === brief ? (
+                      <Check className="h-4 w-4" aria-hidden="true" />
                     ) : (
-                      <ChevronUp className="h-4 w-4" aria-hidden="true" />
+                      <Copy className="h-4 w-4" aria-hidden="true" />
                     )}
-                    <span className="sr-only">Toggle brief drawer</span>
+                    <RollText text={copiedBrief === brief ? 'Copied brief' : 'Copy brief'} />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-ds
+                    data-cursor="OPEN"
+                    className="ds-btn-secondary text-sm py-3.5 px-5"
+                    disabled={!selected.length}
+                    onClick={exportBrief}
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <RollText text="Export .txt" />
                   </button>
                 </div>
               </div>
+            )}
 
-              <div ref={termScrollRef} className="ds-live-terminal-scroll">
-                <div className="ds-terminal-lines" aria-live="polite">
-                  {briefLines.map((line, i) => (
-                    <div key={i} className="ds-terminal-line">
-                      <span className="ds-terminal-lineno" aria-hidden="true">
-                        {String(i + 1).padStart(3, '0')}
-                      </span>
-                      <span className="ds-terminal-linetext">
-                        {line || '\u00A0'}
-                        {i === briefLines.length - 1 && <span className="ds-term-cursor">▌</span>}
-                      </span>
-                    </div>
-                  ))}
+            {step === 3 && submittedCode && (
+              <div className="ds-confirmation-panel" role="status" aria-live="polite">
+                <svg
+                  viewBox="0 0 64 64"
+                  className="ds-confirmation-check"
+                  aria-hidden="true"
+                >
+                  <motion.circle
+                    cx="32"
+                    cy="32"
+                    r="28"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    initial={reduced ? false : { pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                  <motion.path
+                    d="M20 33 L28 41 L45 23"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    initial={reduced ? false : { pathLength: 0 }}
+                    animate={{ pathLength: 1 }}
+                    transition={{ duration: 0.35, delay: reduced ? 0 : 0.25, ease: [0.16, 1, 0.3, 1] }}
+                  />
+                </svg>
+
+                <h2 className="ds-question-title mt-6">Brief received</h2>
+                <p className="ds-question-helper">
+                  Reference number <strong>{submittedCode}</strong> prepared for {contact.email}.
+                  Use copy or export below for internal sharing.
+                </p>
+
+                <div className="mt-8 flex flex-wrap items-center gap-4">
+                  <a
+                    href={mailto}
+                    data-ds
+                    data-magnetic
+                    data-cursor="OPEN"
+                    className="ds-btn-primary text-sm py-3 px-6"
+                  >
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                    <RollText text="Dispatch via email" />
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                  </a>
+
+                  <button
+                    type="button"
+                    data-ds
+                    data-magnetic
+                    className="ds-btn-secondary text-sm py-3 px-5"
+                    onClick={copyBrief}
+                  >
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                    <RollText text={copiedBrief === brief ? 'Copied brief' : 'Copy brief'} />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-ds
+                    data-magnetic
+                    className="ds-btn-secondary text-sm py-3 px-5"
+                    onClick={exportBrief}
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" />
+                    <RollText text="Export .txt" />
+                  </button>
+
+                  <button
+                    type="button"
+                    data-ds
+                    className="ds-btn-ghost text-sm"
+                    onClick={() => {
+                      setSubmittedCode(null);
+                      setStep(0);
+                    }}
+                  >
+                    <RollText text="Edit scope" />
+                  </button>
                 </div>
-
-                {termLogs.length > 0 && (
-                  <div className="ds-terminal-stdout">
-                    {termLogs.map((entry, idx) => (
-                      <div key={idx} className="font-mono text-[11px] text-white/75">
-                        {entry}
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
 
-              <form
-                className="ds-terminal-cmd-form"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  runTerminalCommand(termInput);
+        {/* Bottom Footer Controls + Single Clean Hint Line */}
+        <div className="ds-scope-footer">
+          <div className="flex items-center gap-3">
+            {step > 0 && (
+              <button
+                type="button"
+                data-ds
+                className="ds-btn-secondary text-sm py-2.5 px-5"
+                onClick={() => {
+                  setSubmittedCode(null);
+                  setStep(step - 1);
                 }}
               >
-                <label className="sr-only" htmlFor="scope-term-input">
-                  Terminal command input
-                </label>
-                <span className="font-mono text-[11px] text-white/60 shrink-0">
-                  centillion@scope:~$
-                </span>
-                <input
-                  id="scope-term-input"
-                  type="text"
-                  value={termInput}
-                  placeholder="help | undo | reset | copy | export"
-                  className="ds-terminal-cmd-input"
-                  onChange={(e) => setTermInput(e.target.value)}
-                />
-              </form>
-            </aside>
+                <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                <RollText text="Back" />
+              </button>
+            )}
           </div>
-        </LayoutGroup>
+
+          <p className="ds-scope-hint">
+            Enter next · Backspace back · 1 to 6 select
+          </p>
+
+          <div>
+            {step < 3 && (
+              <button
+                type="button"
+                data-ds
+                data-magnetic
+                className="ds-btn-primary text-sm py-3 px-6"
+                onClick={() => setStep(step + 1)}
+              >
+                <RollText text="Continue" />
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

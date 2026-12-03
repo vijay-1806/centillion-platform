@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useState, useRef } from 'react';
+import { useCallback, useEffect, useState, useRef } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Minus, PenLine, Plus } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { siteData } from '../data/siteData';
 import { withViewTransition } from '../design/motion';
-import { gsap } from '../scrollMotion';
 import { CapabilityBook, type CapabilityBookControls } from './CapabilityBook';
-import { RollText } from './RollText';
 import { jumpTo, useInspector } from './inspectorActions';
 import './sections-editorial.css';
 
@@ -67,62 +65,24 @@ const FAQ_DATA: Record<FaqCategory, Array<{ q: string; a: string }>> = {
   ],
 };
 
+function RollingPlusMinus({ open }: { open: boolean }) {
+  return (
+    <span className="ds-plusminus" data-open={open} aria-hidden="true">
+      <span className="ds-plusminus-bar ds-plusminus-h" />
+      <span className="ds-plusminus-bar ds-plusminus-v" />
+    </span>
+  );
+}
+
 export function IndexSection() {
   const inspect = useInspector();
   const reduced = Boolean(useReducedMotion());
   const bookRef = useRef<CapabilityBookControls>(null);
-  const guaranteeWrapRef = useRef<HTMLDivElement>(null);
-  const signaturePathRef = useRef<SVGPathElement>(null);
 
   const [activeDomainIndex, setActiveDomainIndex] = useState<number | null>(null);
   const [openGuarantee, setOpenGuarantee] = useState<number>(0);
-  const [contractSigned, setContractSigned] = useState(false);
   const [faqCategory, setFaqCategory] = useState<FaqCategory>('General');
   const [openFaq, setOpenFaq] = useState<number>(0);
-
-  // Page 9: Ink-press arrival on 001 / contract rows + scroll-drawn signature ending
-  useLayoutEffect(() => {
-    const wrap = guaranteeWrapRef.current;
-    const sig = signaturePathRef.current;
-    if (!wrap || reduced) return;
-
-    const ctx = gsap.context(() => {
-      const rows = wrap.querySelectorAll<HTMLElement>('.ds-guarantee-row');
-      if (rows.length) {
-        gsap.from(rows, {
-          scale: 1.028,
-          y: 10,
-          opacity: 0.72,
-          stagger: 0.08,
-          duration: 0.45,
-          ease: 'back.out(1.7)',
-          scrollTrigger: {
-            trigger: wrap,
-            start: 'top 82%',
-            once: true,
-          },
-        });
-      }
-
-      if (sig) {
-        const len = sig.getTotalLength ? Math.ceil(sig.getTotalLength()) : 520;
-        gsap.set(sig, { strokeDasharray: len, strokeDashoffset: len });
-        gsap.to(sig, {
-          strokeDashoffset: 0,
-          ease: 'none',
-          scrollTrigger: {
-            trigger: sig.closest('.ds-contract-signature'),
-            start: 'top 88%',
-            end: 'top 52%',
-            scrub: 0.4,
-            onEnter: () => setContractSigned(true),
-          },
-        });
-      }
-    }, wrap);
-
-    return () => ctx.revert();
-  }, [reduced]);
 
   const handleDomainChange = useCallback((idx: number | null) => {
     setActiveDomainIndex(idx);
@@ -195,7 +155,7 @@ export function IndexSection() {
 
         <CapabilityBook ref={bookRef} onDomainChange={handleDomainChange} />
 
-        {/* Page 9: Award-Style Counters {04}, {07}, {33} + Numbered 001 Expandable Rows */}
+        {/* Counters {04}, {07}, {33} */}
         <div className="ds-award-counters" aria-label="Architecture capability counters">
           <div className="ds-award-card">
             <span className="ds-type-micro">Core Guarantees</span>
@@ -209,74 +169,18 @@ export function IndexSection() {
             <span className="ds-type-micro">Production Specs</span>
             <span className="ds-award-num">&#123;{totalModules}&#125;</span>
           </div>
-
-          {/* Page 9 Ending: Self-drawing SVG Contract Signature Line */}
-          <div className="ds-contract-signature" aria-label="Contract signature execution">
-            <div className="flex flex-col gap-1">
-              <span className="ds-type-micro">
-                CONTRACT EXECUTION · SLA &amp; IP OWNERSHIP COVENANT
-              </span>
-              <strong className="font-display text-base font-medium">
-                {contractSigned || reduced
-                  ? 'Signed: Centillion Principal Engineering Standards'
-                  : 'Scroll or countersign to execute operating covenant'}
-              </strong>
-            </div>
-
-            <div className="ds-signature-pad">
-              <svg
-                viewBox="0 0 340 68"
-                className="ds-signature-svg"
-                role="img"
-                aria-label="Hand-drawn Centillion principal signature stroke"
-              >
-                <line
-                  x1="8"
-                  y1="56"
-                  x2="332"
-                  y2="56"
-                  stroke="var(--ds-border-mid)"
-                  strokeWidth="1"
-                  strokeDasharray="3 4"
-                />
-                <path
-                  ref={signaturePathRef}
-                  d="M16 44 C26 14, 46 12, 42 46 C39 58, 62 18, 76 34 C82 40, 74 52, 92 38 C110 24, 118 48, 134 32 C148 18, 152 46, 168 38 C184 30, 194 42, 212 36 C236 28, 258 44, 318 34"
-                  fill="none"
-                  stroke="var(--ds-ink)"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <button
-                type="button"
-                data-ds
-                className="ds-chip"
-                onClick={() => {
-                  setContractSigned(true);
-                  const sig = signaturePathRef.current;
-                  if (sig && !reduced) {
-                    gsap.to(sig, { strokeDashoffset: 0, duration: 0.75, ease: 'power2.out' });
-                  }
-                }}
-              >
-                <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
-                <RollText text={contractSigned ? 'Executed ✓' : 'Countersign'} />
-              </button>
-            </div>
-          </div>
         </div>
 
-        <div ref={guaranteeWrapRef} aria-labelledby="principles-heading">
+        {/* Operating Guarantees: Numbered 001 / Expandable Clauses */}
+        <div aria-labelledby="principles-heading">
           <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
             <div>
-              <span className="ds-type-micro block mb-1">OPERATING CONTRACT // GUARANTEES</span>
+              <span className="ds-type-micro block mb-1">OPERATING GUARANTEES</span>
               <h3 id="principles-heading" className="ds-type-h3 m-0">
-                Numbered clauses — hover or click to reveal terms
+                Numbered engineering standards
               </h3>
             </div>
-            <span className="ds-type-micro">CLAUSES 001 — 00{siteData.credentials.length}</span>
+            <span className="ds-type-micro">001 — 00{siteData.credentials.length}</span>
           </div>
 
           <div className="ds-guarantee-list">
@@ -289,24 +193,19 @@ export function IndexSection() {
                   id={`principle-${idx}`}
                   className="ds-guarantee-row"
                   data-open={isOpen}
-                  onMouseEnter={() => setOpenGuarantee(idx)}
                 >
                   <button
                     type="button"
                     data-ds
                     className="ds-guarantee-trigger"
                     aria-expanded={isOpen}
-                    onClick={() => setOpenGuarantee(idx)}
+                    onClick={() => setOpenGuarantee(isOpen ? -1 : idx)}
                   >
                     <span className="ds-type-micro">00{idx + 1} /</span>
                     <strong className="font-display text-lg sm:text-xl font-medium">
                       {heading}
                     </strong>
-                    {isOpen ? (
-                      <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    )}
+                    <RollingPlusMinus open={isOpen} />
                   </button>
 
                   <AnimatePresence initial={false}>
@@ -315,11 +214,13 @@ export function IndexSection() {
                         initial={reduced ? false : { height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={reduced ? undefined : { height: 0, opacity: 0 }}
-                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+                        transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
                         className="overflow-hidden"
                       >
                         <div className="ds-guarantee-panel flex flex-wrap items-center justify-between gap-4">
-                          <p className="text-sm leading-relaxed m-0 max-w-2xl">{detail}</p>
+                          <p className="text-sm sm:text-base leading-relaxed m-0 max-w-2xl">
+                            {detail}
+                          </p>
                           <button
                             type="button"
                             data-ds
@@ -351,63 +252,6 @@ export function IndexSection() {
                 </div>
               );
             })}
-          </div>
-
-          {/* Page 9 Ending: Self-drawing SVG Contract Signature Line */}
-          <div className="ds-contract-signature" aria-label="Contract signature execution">
-            <div className="flex flex-col gap-1">
-              <span className="ds-type-micro">
-                CONTRACT EXECUTION · SLA &amp; IP OWNERSHIP COVENANT
-              </span>
-              <strong className="font-display text-base font-medium">
-                {contractSigned || reduced
-                  ? 'Signed: Centillion Principal Engineering Standards'
-                  : 'Scroll or countersign to execute operating covenant'}
-              </strong>
-            </div>
-
-            <div className="ds-signature-pad">
-              <svg
-                viewBox="0 0 340 68"
-                className="ds-signature-svg"
-                role="img"
-                aria-label="Hand-drawn Centillion principal signature stroke"
-              >
-                <line
-                  x1="8"
-                  y1="56"
-                  x2="332"
-                  y2="56"
-                  stroke="var(--ds-border-mid)"
-                  strokeWidth="1"
-                  strokeDasharray="3 4"
-                />
-                <path
-                  ref={signaturePathRef}
-                  d="M16 44 C26 14, 46 12, 42 46 C39 58, 62 18, 76 34 C82 40, 74 52, 92 38 C110 24, 118 48, 134 32 C148 18, 152 46, 168 38 C184 30, 194 42, 212 36 C236 28, 258 44, 318 34"
-                  fill="none"
-                  stroke="var(--ds-ink)"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <button
-                type="button"
-                data-ds
-                className="ds-chip"
-                onClick={() => {
-                  setContractSigned(true);
-                  const sig = signaturePathRef.current;
-                  if (sig && !reduced) {
-                    gsap.to(sig, { strokeDashoffset: 0, duration: 0.75, ease: 'power2.out' });
-                  }
-                }}
-              >
-                <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
-                <RollText text={contractSigned ? 'Executed ✓' : 'Countersign'} />
-              </button>
-            </div>
           </div>
         </div>
 
@@ -460,11 +304,7 @@ export function IndexSection() {
                     <strong className="font-display text-base sm:text-lg font-medium">
                       {item.q}
                     </strong>
-                    {isOpen ? (
-                      <Minus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    ) : (
-                      <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    )}
+                    <RollingPlusMinus open={isOpen} />
                   </button>
 
                   <AnimatePresence initial={false}>
@@ -473,11 +313,11 @@ export function IndexSection() {
                         initial={reduced ? false : { height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={reduced ? undefined : { height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                         className="overflow-hidden"
                       >
                         <div className="ds-faq-answer">
-                          <p className="ds-type-body text-sm m-0">{item.a}</p>
+                          <p className="ds-type-body text-sm sm:text-base m-0">{item.a}</p>
                         </div>
                       </motion.div>
                     )}
@@ -485,63 +325,6 @@ export function IndexSection() {
                 </div>
               );
             })}
-          </div>
-
-          {/* Page 9 Ending: Self-drawing SVG Contract Signature Line */}
-          <div className="ds-contract-signature" aria-label="Contract signature execution">
-            <div className="flex flex-col gap-1">
-              <span className="ds-type-micro">
-                CONTRACT EXECUTION · SLA &amp; IP OWNERSHIP COVENANT
-              </span>
-              <strong className="font-display text-base font-medium">
-                {contractSigned || reduced
-                  ? 'Signed: Centillion Principal Engineering Standards'
-                  : 'Scroll or countersign to execute operating covenant'}
-              </strong>
-            </div>
-
-            <div className="ds-signature-pad">
-              <svg
-                viewBox="0 0 340 68"
-                className="ds-signature-svg"
-                role="img"
-                aria-label="Hand-drawn Centillion principal signature stroke"
-              >
-                <line
-                  x1="8"
-                  y1="56"
-                  x2="332"
-                  y2="56"
-                  stroke="var(--ds-border-mid)"
-                  strokeWidth="1"
-                  strokeDasharray="3 4"
-                />
-                <path
-                  ref={signaturePathRef}
-                  d="M16 44 C26 14, 46 12, 42 46 C39 58, 62 18, 76 34 C82 40, 74 52, 92 38 C110 24, 118 48, 134 32 C148 18, 152 46, 168 38 C184 30, 194 42, 212 36 C236 28, 258 44, 318 34"
-                  fill="none"
-                  stroke="var(--ds-ink)"
-                  strokeWidth="2.1"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              <button
-                type="button"
-                data-ds
-                className="ds-chip"
-                onClick={() => {
-                  setContractSigned(true);
-                  const sig = signaturePathRef.current;
-                  if (sig && !reduced) {
-                    gsap.to(sig, { strokeDashoffset: 0, duration: 0.75, ease: 'power2.out' });
-                  }
-                }}
-              >
-                <PenLine className="h-3.5 w-3.5" aria-hidden="true" />
-                <RollText text={contractSigned ? 'Executed ✓' : 'Countersign'} />
-              </button>
-            </div>
           </div>
         </div>
       </div>

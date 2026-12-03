@@ -1,8 +1,7 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Lock } from 'lucide-react';
-import { gsap } from '../scrollMotion';
+import { gsap, ScrollTrigger } from '../scrollMotion';
 import { siteData } from '../data/siteData';
-import { PuzzleAssemble, type PuzzlePiece } from './PuzzleAssemble';
 
 const MANIFESTO_TOKENS = [
   { text: 'Centillion', paren: false },
@@ -25,7 +24,8 @@ const MANIFESTO_TOKENS = [
   { text: 'ecosystems', paren: false },
   { text: '—', paren: false },
   { text: 'combining', paren: false },
-  { text: 'deep engineering', paren: false, circle: true },
+  { text: 'deep', paren: false },
+  { text: 'engineering', paren: false },
   { text: 'rigor', paren: false },
   { text: 'with', paren: false },
   { text: 'measurable', paren: false },
@@ -74,51 +74,72 @@ const STALL_LEDGER = [
 
 export function IntroStatement() {
   const sectionRef = useRef<HTMLElement>(null);
-  const statementWrapRef = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
   const ledgerRef = useRef<HTMLDivElement>(null);
   const [ledgerProgress, setLedgerProgress] = useState(0);
-  const [assembly, setAssembly] = useState(0);
-
-  const pieces: PuzzlePiece[] = useMemo(
-    () =>
-      MANIFESTO_TOKENS.map((tok, idx) => ({
-        id: `word-${idx}`,
-        scatterX: ((idx % 2 === 0 ? -1 : 1) * (20 + ((idx * 19) % 48))),
-        scatterY: ((idx % 3 === 0 ? -1 : 1) * (12 + ((idx * 13) % 34))),
-        scatterRotate: ((idx % 2 === 0 ? -1 : 1) * (4 + ((idx * 5) % 12))),
-        content: (
-          <span
-            data-intro-word
-            className={`${tok.paren ? 'kw-paren' : ''} ${'circle' in tok && tok.circle ? 'kw-circle' : ''}`}
-          >
-            {tok.text}
-          </span>
-        ),
-      })),
-    [],
-  );
 
   useLayoutEffect(() => {
     const section = sectionRef.current;
-    const wrap = statementWrapRef.current;
+    const pinEl = pinRef.current;
     const ledger = ledgerRef.current;
-    if (!section || !wrap) return;
+    if (!section || !pinEl) return;
 
     const media = gsap.matchMedia();
-    media.add('(prefers-reduced-motion: no-preference)', () => {
-      const words = Array.from(wrap.querySelectorAll<HTMLElement>('[data-intro-word]'));
-      gsap.set(words, { color: '#D4D4D4' });
 
-      const colorTween = gsap.to(words, {
-        color: '#000000',
-        stagger: 0.06,
-        ease: 'none',
-        scrollTrigger: {
-          trigger: wrap,
-          start: 'top 76%',
-          end: 'bottom 46%',
-          scrub: 0.35,
-        },
+    media.add('(prefers-reduced-motion: no-preference)', () => {
+      const words = Array.from(pinEl.querySelectorAll<HTMLElement>('[data-intro-word]'));
+      const canPin = window.innerWidth >= 900 && window.innerHeight >= 660;
+
+      gsap.set(words, { color: '#D4D4D4' });
+      words.forEach((w) => {
+        if (w.dataset.paren === 'true') {
+          w.style.setProperty('--ul', '0%');
+        }
+      });
+
+      const tl = gsap.timeline({
+        scrollTrigger: canPin
+          ? {
+              trigger: pinEl,
+              start: 'top top',
+              end: () => `+=${Math.round(window.innerHeight * 1.1)}`,
+              pin: true,
+              pinSpacing: true,
+              scrub: 0.3,
+              invalidateOnRefresh: true,
+              anticipatePin: 1,
+            }
+          : {
+              trigger: pinEl,
+              start: 'top 78%',
+              end: 'bottom 42%',
+              scrub: 0.35,
+            },
+      });
+
+      const step = 1 / Math.max(1, words.length);
+      words.forEach((word, i) => {
+        const at = i * step;
+        tl.to(
+          word,
+          {
+            color: '#000000',
+            duration: step * 1.35,
+            ease: 'none',
+          },
+          at,
+        );
+        if (word.dataset.paren === 'true') {
+          tl.to(
+            word,
+            {
+              '--ul': '100%',
+              duration: step * 2.2,
+              ease: 'power2.out',
+            },
+            at + step * 0.4,
+          );
+        }
       });
 
       const counterProxy = { p: 0 };
@@ -137,68 +158,86 @@ export function IntroStatement() {
         });
       }
 
+      const refresh = () => ScrollTrigger.refresh();
+      if (document.fonts?.ready) void document.fonts.ready.then(refresh);
+      window.addEventListener('resize', refresh, { passive: true });
+
       return () => {
-        colorTween.scrollTrigger?.kill();
-        colorTween.kill();
+        window.removeEventListener('resize', refresh);
+        tl.scrollTrigger?.kill();
+        tl.kill();
         ledgerTween?.scrollTrigger?.kill();
         ledgerTween?.kill();
       };
     });
 
     media.add('(prefers-reduced-motion: reduce)', () => {
+      const words = Array.from(pinEl.querySelectorAll<HTMLElement>('[data-intro-word]'));
+      gsap.set(words, { color: '#000000' });
+      words.forEach((w) => {
+        if (w.dataset.paren === 'true') {
+          w.style.setProperty('--ul', '100%');
+        }
+      });
       setLedgerProgress(1);
-      setAssembly(1);
     });
 
     return () => media.revert();
   }, []);
 
   const { projects, skills, contact } = siteData;
-  const locked = assembly >= 0.9 || ledgerProgress >= 0.95;
+  const locked = ledgerProgress >= 0.95;
 
   return (
     <section id="intro" ref={sectionRef} className="ds-intro pb-0" aria-label="Why Centillion">
-      <div className="ds-container">
-        <div className="ds-grid">
-          <div className="ds-col-3">
-            <span className="ds-type-micro block mb-2">WHY CENTILLION // MANIFESTO</span>
-            <p className="text-xs font-mono opacity-75 m-0">
-              Move cursor or scroll to snap scattered words into place.
-            </p>
-          </div>
-
-          <div className="ds-col-9" ref={statementWrapRef}>
-            <div className="ds-intro-statement">
-              <PuzzleAssemble
-                pieces={pieces}
-                containerClassName="ds-intro-puzzle-words"
-                onAssemblyChange={setAssembly}
-              />
+      {/* Formal, pinned scroll-linked manifesto stage */}
+      <div ref={pinRef} className="ds-manifesto-pin">
+        <div className="ds-container ds-manifesto-inner">
+          <div className="ds-grid items-start">
+            <div className="ds-col-3">
+              <span className="ds-type-micro block">WHY CENTILLION</span>
             </div>
 
-            <div className="ds-intro-facts">
-              <div>
-                <span className="ds-intro-fact-label">Practice Scope</span>
-                <span className="ds-intro-fact-value">
-                  0{projects.length} End-to-End Practice Areas
-                </span>
-              </div>
-              <div>
-                <span className="ds-intro-fact-label">Technical Stack</span>
-                <span className="ds-intro-fact-value">
-                  0{skills.length} Architectural Domains
-                </span>
-              </div>
-              <div>
-                <span className="ds-intro-fact-label">Direct Channel</span>
-                <a
-                  href={`mailto:${contact.email}`}
-                  data-ds
-                  data-cursor="OPEN"
-                  className="ds-intro-fact-value underline underline-offset-4"
-                >
-                  {contact.email}
-                </a>
+            <div className="ds-col-9">
+              <p className="ds-intro-statement">
+                {MANIFESTO_TOKENS.map((tok, idx) => (
+                  <span key={`${tok.text}-${idx}`}>
+                    {idx > 0 ? ' ' : ''}
+                    <span
+                      data-intro-word
+                      data-paren={tok.paren ? 'true' : undefined}
+                      className={tok.paren ? 'kw-paren ds-manifesto-paren' : undefined}
+                    >
+                      {tok.text}
+                    </span>
+                  </span>
+                ))}
+              </p>
+
+              <div className="ds-intro-facts">
+                <div>
+                  <span className="ds-intro-fact-label">Practice Scope</span>
+                  <span className="ds-intro-fact-value">
+                    0{projects.length} End-to-End Practice Areas
+                  </span>
+                </div>
+                <div>
+                  <span className="ds-intro-fact-label">Technical Stack</span>
+                  <span className="ds-intro-fact-value">
+                    0{skills.length} Architectural Domains
+                  </span>
+                </div>
+                <div>
+                  <span className="ds-intro-fact-label">Direct Channel</span>
+                  <a
+                    href={`mailto:${contact.email}`}
+                    data-ds
+                    data-cursor="OPEN"
+                    className="ds-intro-fact-value underline underline-offset-4"
+                  >
+                    {contact.email}
+                  </a>
+                </div>
               </div>
             </div>
           </div>
