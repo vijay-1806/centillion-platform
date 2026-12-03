@@ -59,6 +59,7 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
   const [inProximity, setInProximity] = useState(false);
   const [slots, setSlots] = useState<HTMLElement[]>([]);
   const [pageIndex, setPageIndex] = useState(0);
+  const [archived, setArchived] = useState(false);
   const pageIndexRef = useRef(0);
   const [orientation, setOrientation] = useState<'portrait' | 'landscape'>(() =>
     typeof window !== 'undefined' && window.innerWidth < 768 ? 'portrait' : 'landscape',
@@ -207,6 +208,7 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
       userInteractedRef.current = true;
       window.clearTimeout(autoOpenTimerRef.current);
       pageIndexRef.current = clamped;
+      setArchived(false);
       setInProximity(true);
 
       if (reduced || !flipRef.current) {
@@ -221,6 +223,13 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
     },
     [reduced, onDomainChange],
   );
+
+  const closeAndSlideAway = useCallback(() => {
+    userInteractedRef.current = true;
+    window.clearTimeout(autoOpenTimerRef.current);
+    setArchived(true);
+    onDomainChange(null);
+  }, [onDomainChange]);
 
   const flipPrev = useCallback(() => {
     userInteractedRef.current = true;
@@ -291,17 +300,23 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
   };
 
   const currentDomainIdx = domainIndexForPage(pageIndex);
-  const pose = pageIndex === 0 ? 'cover' : pageIndex === TOTAL_PAGES - 1 ? 'back' : 'open';
+  const pose = archived
+    ? 'archived'
+    : pageIndex === 0
+      ? 'cover'
+      : pageIndex === TOTAL_PAGES - 1
+        ? 'back'
+        : 'open';
   const progress = pageIndex / (TOTAL_PAGES - 1);
 
   const indicatorLabel =
     pageIndex === 0
-      ? `COVER // 00 / 0${TOTAL_DOMAINS}`
+      ? `{01—0${TOTAL_DOMAINS}} // COVER`
       : pageIndex === TOTAL_PAGES - 1
-        ? `BACK // SUMMARY`
+        ? `{01—0${TOTAL_DOMAINS}} // SUMMARY`
         : orientation === 'portrait'
-          ? `DOMAIN 0${currentDomainIdx! + 1} / 0${TOTAL_DOMAINS} · ${pageIndex % 2 === 1 ? 'OVERVIEW' : 'SPECS'}`
-          : `DOMAIN 0${currentDomainIdx! + 1} / 0${TOTAL_DOMAINS}`;
+          ? `{0${currentDomainIdx! + 1}—0${TOTAL_DOMAINS}} · ${pageIndex % 2 === 1 ? 'OVERVIEW' : 'SPECS'}`
+          : `{0${currentDomainIdx! + 1}—0${TOTAL_DOMAINS}} // DOMAIN 0${currentDomainIdx! + 1}`;
 
   // Build the 16 page contents cleanly once so both StPageFlip portals and reduced-motion fade share identical markup
   const renderPageContent = (idx: number) => {
@@ -387,11 +402,23 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
             </dl>
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--mono-border)] pt-3">
-              <button type="button" onClick={() => jumpTo('ontology')}>
-                [ Workbench ↗ ]
-              </button>
-              <button type="button" onClick={() => jumpTo('contact')}>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  jumpTo('contact');
+                }}
+              >
                 [ Scope builder ↗ ]
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  closeAndSlideAway();
+                }}
+              >
+                [ Close & archive book → ]
               </button>
             </div>
           </div>
@@ -519,13 +546,35 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
       aria-label="Centillion Capability Matrix interactive book"
       onKeyDown={handleKeyDown}
     >
-      <div className="book-stage-wrap">
+      <div className="book-stage-wrap" data-cursor="DRAG">
         <div className="book-viewport">
+          {archived && (
+            <div className="book-archived-banner" role="status" aria-live="polite">
+              <span className="ds-type-micro block mb-2">
+                {`{01—0${TOTAL_DOMAINS}}`} // VOLUME CLOSED
+              </span>
+              <p className="text-sm text-[var(--ds-ink-muted)] m-0 mb-4">
+                All {TOTAL_MODULES} enterprise capabilities indexed and archived.
+              </p>
+              <button
+                type="button"
+                data-ds
+                data-magnetic
+                data-cursor="OPEN"
+                className="ds-btn-primary py-2 px-4"
+                onClick={() => goToPage(1)}
+              >
+                Reopen matrix ↺
+              </button>
+            </div>
+          )}
+
           {reduced ? (
             <div
               key={reducedPages.join('-')}
               className="book-reduced-spread book-shell-shadow"
               data-single={reducedPages.length === 1}
+              data-archived={archived}
             >
               {reducedPages.map((pIdx) => (
                 <div key={pIdx} className="book-page-slot">
@@ -544,9 +593,18 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
                   aria-hidden="true"
                 />
 
+                <div
+                  className="ds-book-ribbon"
+                  data-visible={currentDomainIdx !== null}
+                  aria-hidden="true"
+                >
+                  {currentDomainIdx !== null ? `{0${currentDomainIdx + 1}}` : '{01}'}
+                </div>
+
                 {pageIndex > 0 && (
                   <button
                     type="button"
+                    data-cursor="DRAG"
                     className="book-edge-hit"
                     data-dir="prev"
                     aria-label="Flip to previous page"
@@ -556,6 +614,7 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
                 {pageIndex < TOTAL_PAGES - 1 && (
                   <button
                     type="button"
+                    data-cursor="DRAG"
                     className="book-edge-hit"
                     data-dir="next"
                     aria-label="Flip to next page"
@@ -582,11 +641,13 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
         </span>
 
         <div className="book-nav-group" role="group" aria-label="Book page controls">
-          <button type="button" disabled={pageIndex === 0} onClick={() => goToPage(0)}>
+          <button type="button" data-ds className="ds-chip" disabled={pageIndex === 0} onClick={() => goToPage(0)}>
             Cover
           </button>
           <button
             type="button"
+            data-ds
+            className="ds-chip"
             aria-label="Previous page"
             disabled={pageIndex === 0}
             onClick={flipPrev}
@@ -595,6 +656,8 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
           </button>
           <button
             type="button"
+            data-ds
+            className="ds-chip"
             aria-label="Next page"
             disabled={pageIndex === TOTAL_PAGES - 1}
             onClick={flipNext}
@@ -603,10 +666,18 @@ export function CapabilityBook({ ref, onDomainChange }: CapabilityBookProps) {
           </button>
           <button
             type="button"
-            disabled={pageIndex === TOTAL_PAGES - 1}
-            onClick={() => goToPage(TOTAL_PAGES - 1)}
+            data-ds
+            className="ds-chip"
+            disabled={pageIndex === TOTAL_PAGES - 1 && archived}
+            onClick={() => {
+              if (pageIndex === TOTAL_PAGES - 1 && !archived) {
+                closeAndSlideAway();
+              } else {
+                goToPage(TOTAL_PAGES - 1);
+              }
+            }}
           >
-            Summary
+            {pageIndex === TOTAL_PAGES - 1 && !archived ? 'Close book →' : 'Summary'}
           </button>
         </div>
       </div>

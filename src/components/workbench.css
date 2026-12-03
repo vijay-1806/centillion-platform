@@ -52,24 +52,21 @@ html:has(.command-dialog[open]) { overflow:clip; }
 }
 @media(max-width:420px) {
   .wb-head { flex-wrap:wrap-reverse; }
-  header:has(.cmd-trigger) > div:first-child { padding-inline:.45rem; gap:.25rem; }
-  header:has(.cmd-trigger) > div:first-child > div { gap:.25rem; }
-  header:has(.cmd-trigger) > div:first-child button { padding-inline:.23rem; font-size:.62rem; }
 }
 @media(prefers-reduced-motion: reduce) { .wb-packet { display:none; } }
 
 @font-face {font-family:'JetBrains Mono'; src:url('/fonts/jetbrains-mono.woff2') format('woff2'); font-weight:400; font-display:swap;}
 :root {--control-font:'JetBrains Mono',ui-monospace,monospace;}
 /* One control specification applies to the HUD, overlays, forms and both console panels. */
-#root :is(button, a, summary, select, input:not([type=range]), textarea) {
+#root :is(button, a, summary, select, input:not([type=range]), textarea):not([data-ds],.ds-nav-link,.ds-brand,.ds-menu-pill,.cmd-trigger,.ds-wayfinder-btn,.ds-btn-primary,.ds-btn-secondary,.ds-btn-ghost,.ds-chip) {
   border:1px solid var(--mono-border-strong); border-radius:0;
   padding:6px 12px; font:400 11px/1.4 var(--control-font); letter-spacing:.14em;
   transition:color 150ms,background-color 150ms,border-color 150ms;
 }
-#root :is(button,a,summary,select) {text-transform:uppercase;background:var(--mono-bg);color:var(--mono-text);}
+#root :is(button,a,summary,select):not([data-ds],.ds-nav-link,.ds-brand,.ds-menu-pill,.cmd-trigger,.ds-wayfinder-btn,.ds-btn-primary,.ds-btn-secondary,.ds-btn-ghost,.ds-chip) {text-transform:uppercase;background:var(--mono-bg);color:var(--mono-text);}
 #root :is(input:not([type=range]),textarea) {letter-spacing:.04em;}
 #root :is(a,button,summary) :is(span,strong,small,b,div) {font-size:inherit;letter-spacing:inherit;}
-#root :is(button,a,summary,select):is(:hover,:focus-visible):not(:disabled) {
+#root :is(button,a[href],summary,select):not([data-ds],.ds-nav-link,.ds-brand,.ds-menu-pill,.cmd-trigger,.ds-wayfinder-btn,.ds-btn-primary,.ds-btn-secondary,.ds-btn-ghost,.ds-chip):is(:hover,:focus-visible):not(:disabled) {
   background:var(--mono-invert-bg);color:var(--mono-invert-text);border-color:var(--mono-text);opacity:1;
 }
 #root :is(button,a,summary):hover :is(small,strong,span,div) {color:inherit;}
@@ -121,23 +118,8 @@ html:has(.command-dialog[open]) { overflow:clip; }
 .brief-controls fieldset button {display:flex;align-items:center;justify-content:space-between;width:100%;gap:10px;margin-top:4px;text-align:left;}
 .brief-controls button span:last-child,.wb-policy b {white-space:nowrap;}
 .wb-policy b,.wb-policy[aria-checked="true"] b {border:0;background:transparent;color:inherit;}
-@media(max-width:1150px) {
-  header:has(.cmd-trigger) nav {display:none;}
-  header:has(.cmd-trigger)>div:nth-child(2) {display:flex;}
-}
-@media(max-width:850px) {
-  .explorer-grid,.scenario-grid,.blueprint-grid {grid-template-columns:minmax(0,1fr);}
-  .inspector,.scenario-grid>div+div,.brief-preview {border-left:0;border-top:1px solid var(--mono-border);}
-}
 @media(max-width:650px) {
-  header:has(.cmd-trigger)>div {flex-wrap:wrap;justify-content:center;}
-  header:has(.cmd-trigger)>div:first-child {row-gap:4px;}
-  header:has(.cmd-trigger)>div:nth-child(2) {gap:3px;}
-  #root header:has(.cmd-trigger) a,#root header:has(.cmd-trigger) button {padding:4px 5px;}
-  #root header:has(.cmd-trigger)>div:nth-child(2)>span {display:none;}
-  #root header:has(.cmd-trigger)>div:nth-child(2) a {flex:1;text-align:center;letter-spacing:.08em;}
-  #ontology {padding-top:9rem;}
-  html {scroll-padding-top:9rem;}
+  html {scroll-padding-top:5rem;}
 }
 
 /* Continuous architectural grid */
@@ -219,7 +201,7 @@ html:has(.command-dialog[open]) { overflow:clip; }
 }
 @media (max-width:650px) {
   #ontology { padding-top:0; }
-  :root { --hud-clearance:8rem; }
+  :root { --hud-clearance:5rem; }
   .hero-title { font-size:clamp(2.5rem,9vw,3.55rem); }
   .hero-message { max-width:100%; }
 }
@@ -247,7 +229,7 @@ html:has(.command-dialog[open]) { overflow:clip; }
 .orbital-callouts span::before { content:'+'; position:absolute; top:-8px; left:-5px; }
 .orbital-callouts span:first-child { left:18%; top:27%; }
 .orbital-callouts span:last-child { right:13%; bottom:24%; }
-#root :is(button,a[href],summary) {
+#root :is(button,a[href],summary):not([data-ds],.ds-nav-link,.ds-brand,.ds-menu-pill,.cmd-trigger,.ds-wayfinder-btn,.ds-btn-primary,.ds-btn-secondary,.ds-btn-ghost,.ds-chip) {
   position:relative;
   letter-spacing:.15em;
   background-image:linear-gradient(#000,#000);
@@ -256,18 +238,18 @@ html:has(.command-dialog[open]) { overflow:clip; }
   background-size:0 100%;
   transition:background-size 150ms cubic-bezier(.22,.7,.2,1), color 150ms, border-color 150ms;
 }
-#root :is(button,a[href],summary):is(:hover,:focus-visible):not(:disabled) {
+#root :is(button,a[href],summary):not([data-ds],.ds-nav-link,.ds-brand,.ds-menu-pill,.cmd-trigger,.ds-wayfinder-btn,.ds-btn-primary,.ds-btn-secondary,.ds-btn-ghost,.ds-chip):is(:hover,:focus-visible):not(:disabled) {
   background-color:#fff;
   background-image:linear-gradient(#000,#000);
   background-size:100% 100%;
   color:#fff;
 }
-#root :is(button,a[href],summary)::before,
-#root :is(button,a[href],summary)::after {
+#root :is(button,a[href],summary):not([data-ds],.ds-nav-link,.ds-brand,.ds-menu-pill,.cmd-trigger,.ds-wayfinder-btn,.ds-btn-primary,.ds-btn-secondary,.ds-btn-ghost,.ds-chip)::before,
+#root :is(button,a[href],summary):not([data-ds],.ds-nav-link,.ds-brand,.ds-menu-pill,.cmd-trigger,.ds-wayfinder-btn,.ds-btn-primary,.ds-btn-secondary,.ds-btn-ghost,.ds-chip)::after {
   content:''; position:absolute; width:4px; height:4px; pointer-events:none; border-color:#000;
 }
-#root :is(button,a[href],summary)::before { left:0; top:0; border-top:1px solid #000; border-left:1px solid #000; }
-#root :is(button,a[href],summary)::after { right:0; bottom:0; border-bottom:1px solid #000; border-right:1px solid #000; }
+#root :is(button,a[href],summary):not([data-ds],.ds-nav-link,.ds-brand,.ds-menu-pill,.cmd-trigger,.ds-wayfinder-btn,.ds-btn-primary,.ds-btn-secondary,.ds-btn-ghost,.ds-chip)::before { left:0; top:0; border-top:1px solid #000; border-left:1px solid #000; }
+#root :is(button,a[href],summary):not([data-ds],.ds-nav-link,.ds-brand,.ds-menu-pill,.cmd-trigger,.ds-wayfinder-btn,.ds-btn-primary,.ds-btn-secondary,.ds-btn-ghost,.ds-chip)::after { right:0; bottom:0; border-bottom:1px solid #000; border-right:1px solid #000; }
 #root .dag-body button { position:absolute; }
 #root .wb-tabs button { isolation:isolate; padding:12px var(--section-inset); }
 #root .wb-tabs button[aria-selected=true] { background:none; color:white; }
@@ -342,13 +324,8 @@ html:has(.command-dialog[open]) { overflow:clip; }
   .hero-message {max-width:53%;}
 }
 @media(max-width:850px) {
-  .hero-globe {opacity:.22;}
-}
-@media(min-width:651px) and (max-width:1150px) {
-  :root {--hud-clearance:7rem;}
-}
-@media(max-width:420px) {
-  #root header:has(.cmd-trigger)>div:first-child :is(button,a) {padding-inline:4px;font-size:9px;letter-spacing:.07em;}
+  .explorer-grid,.scenario-grid,.blueprint-grid {grid-template-columns:minmax(0,1fr);}
+  .inspector,.scenario-grid>div+div,.brief-preview {border-left:0;border-top:1px solid var(--mono-border);}
 }
 
 html {scroll-padding-top:var(--hud-clearance);}

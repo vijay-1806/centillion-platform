@@ -1,0 +1,253 @@
+/* ==========================================================================
+   STEP 0 REUSABLE BEHAVIOUR SYSTEMS: <DeepScroll> & <PuzzleAssemble>
+   Strict monochrome: #FFFFFF, #000000, grays only.
+   ========================================================================== */
+
+.ds-deep-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.ds-deep-viewport {
+  position: relative;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1.5px solid var(--ds-ink);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-bg);
+}
+
+.ds-deep-layers-stage {
+  position: relative;
+  width: 100%;
+  min-height: clamp(23rem, 50svh, 31rem);
+  perspective: 1400px;
+  overflow: hidden;
+  background: var(--ds-bg);
+}
+
+.ds-deep-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  transform-origin: center center;
+  will-change: transform, opacity, filter;
+}
+
+.ds-deep-rail {
+  position: relative;
+  z-index: 15;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  padding: 0.8rem clamp(1rem, 3vw, 2rem);
+  border-top: 1px solid var(--ds-border-mid);
+  background: var(--ds-surface);
+}
+
+.ds-deep-dots {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.ds-deep-dot {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--ds-border-mid);
+  border-radius: var(--ds-radius-pill);
+  background: var(--ds-bg);
+  color: var(--ds-ink);
+  font-family: var(--ds-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.ds-deep-dot[aria-current='true'] {
+  background: var(--ds-ink);
+  border-color: var(--ds-ink);
+  color: var(--ds-ink-inverted);
+}
+
+.ds-deep-closing {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  background: var(--ds-bg);
+  will-change: transform, opacity;
+}
+
+/* Shared 12-column Wide Landscape Sub-Offering Layout */
+.ds-suboffering-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: clamp(1.25rem, 2.5vw, 2.5rem);
+  align-items: center;
+  width: 100%;
+}
+
+.ds-suboffering-left {
+  grid-column: span 7;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.ds-suboffering-right {
+  grid-column: span 5;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.ds-suboffering-pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+}
+
+.ds-suboffering-title {
+  font-family: var(--ds-font-display);
+  font-size: clamp(1.5rem, 3.1vw, 2.95rem);
+  font-weight: 500;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
+  color: var(--ds-ink);
+  margin: 0 0 0.75rem;
+  max-width: 100%;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ds-suboffering-desc {
+  font-size: clamp(0.9rem, 1.1vw, 1.02rem);
+  line-height: 1.55;
+  color: var(--ds-ink);
+  opacity: 0.85;
+  margin: 0 0 1.15rem;
+  max-width: 58ch;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ds-suboffering-panel {
+  padding: 1rem 1.15rem;
+  border: 1.5px solid var(--ds-ink);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-surface);
+}
+
+.ds-suboffering-result {
+  padding: 0.95rem 1.15rem;
+  border: 1px solid var(--ds-border-mid);
+  border-radius: var(--ds-radius-md);
+  background: var(--ds-bg);
+}
+
+@media (max-width: 899px) {
+  .ds-deep-layers-stage {
+    min-height: auto;
+    overflow: visible;
+  }
+  .ds-deep-layer,
+  .ds-deep-closing {
+    position: relative;
+    inset: auto;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    border-bottom: 1px solid var(--ds-border);
+  }
+  .ds-suboffering-left,
+  .ds-suboffering-right {
+    grid-column: span 12;
+  }
+  .ds-suboffering-title,
+  .ds-suboffering-desc {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-deep-layers-stage {
+    min-height: auto;
+    overflow: visible;
+  }
+  .ds-deep-layer,
+  .ds-deep-closing {
+    position: relative;
+    inset: auto;
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    border-bottom: 1px solid var(--ds-border);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   <PuzzleAssemble>
+   -------------------------------------------------------------------------- */
+.ds-puzzle-stage {
+  position: relative;
+  touch-action: pan-y;
+  overflow-x: clip;
+  padding-block: 0.5rem;
+}
+
+.ds-puzzle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.ds-puzzle-meter {
+  flex: 1;
+  min-width: 8rem;
+  max-width: 16rem;
+  height: 3px;
+  background: var(--ds-border);
+  border-radius: var(--ds-radius-pill);
+  overflow: hidden;
+}
+
+.ds-puzzle-meter-fill {
+  height: 100%;
+  background: var(--ds-ink);
+  transition: width 120ms linear;
+}
+
+.ds-puzzle-piece {
+  display: inline-block;
+  will-change: transform;
+  transform-origin: center center;
+}

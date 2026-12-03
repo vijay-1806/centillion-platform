@@ -1,0 +1,193 @@
+/* ==========================================================================
+   BATCH 1 — PAGE 1: INTERACTIVE CMD+K TERMINAL PALETTE
+   ========================================================================== */
+
+.cmd-terminal-dialog {
+  margin: auto;
+  padding: 0;
+  width: min(58rem, 95vw);
+  max-height: 86dvh;
+  border: 1.5px solid var(--ds-ink);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-bg);
+  color: var(--ds-ink);
+  box-shadow: var(--ds-shadow-soft);
+  overflow: hidden;
+  transition: filter 220ms ease, background-color 220ms ease, color 220ms ease;
+}
+
+.cmd-terminal-dialog[data-theme='inverted'] {
+  background: #0a0a0a;
+  color: #ffffff;
+  border-color: #ffffff;
+}
+
+.cmd-terminal-dialog[data-theme='inverted'] .cmd-term-topbar,
+.cmd-terminal-dialog[data-theme='inverted'] .cmd-term-quickbar,
+.cmd-terminal-dialog[data-theme='inverted'] .cmd-term-preview,
+.cmd-terminal-dialog[data-theme='inverted'] .cmd-term-footer {
+  background: #141414;
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+.cmd-terminal-dialog[data-theme='inverted'] .cmd-term-prompt-row,
+.cmd-terminal-dialog[data-theme='inverted'] .cmd-term-stdout,
+.cmd-terminal-dialog[data-theme='inverted'] .cmd-term-option {
+  background: #0a0a0a !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.2) !important;
+}
+
+.cmd-terminal-dialog[data-theme='inverted'] .cmd-term-input {
+  color: #ffffff !important;
+}
+
+.cmd-terminal-dialog[data-theme='inverted'] .cmd-term-option[aria-selected='true'] {
+  background: #ffffff !important;
+  color: #000000 !important;
+}
+
+.cmd-terminal-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.cmd-terminal-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(5px);
+}
+
+.cmd-term-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+}
+
+.cmd-term-prompt-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1.25rem;
+  border-bottom: 1px solid var(--ds-ink);
+  background: var(--ds-bg);
+}
+
+.cmd-term-prompt-prefix {
+  font-family: var(--ds-font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cmd-term-input {
+  flex: 1;
+  min-width: 0;
+  border: 0 !important;
+  padding: 0.25rem 0 !important;
+  background: transparent !important;
+  color: var(--ds-ink) !important;
+  font-family: var(--ds-font-mono) !important;
+  font-size: 0.86rem !important;
+  letter-spacing: 0.02em !important;
+  outline: none !important;
+}
+
+.cmd-term-quickbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.6rem 1.25rem;
+  border-bottom: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+}
+
+.cmd-term-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  min-height: 19rem;
+  max-height: 48dvh;
+  flex: 1;
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .cmd-term-body {
+    grid-template-columns: minmax(0, 1fr);
+    max-height: 54dvh;
+  }
+  .cmd-term-preview {
+    display: none;
+  }
+}
+
+.cmd-term-list {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--ds-border);
+}
+
+.cmd-term-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 1.25rem;
+  border: 0 !important;
+  border-bottom: 1px solid var(--ds-border) !important;
+  background: var(--ds-bg) !important;
+  color: var(--ds-ink) !important;
+  font-family: var(--ds-font-mono) !important;
+  font-size: 0.74rem !important;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cmd-term-option[aria-selected='true'] {
+  background: var(--ds-ink) !important;
+  color: var(--ds-ink-inverted) !important;
+}
+
+.cmd-term-preview {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem;
+  background: var(--ds-surface);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cmd-term-stdout {
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-left: 2px solid var(--ds-ink);
+  background: var(--ds-bg);
+  font-family: var(--ds-font-mono);
+  font-size: 0.74rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cmd-term-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.65rem 1.25rem;
+  border-top: 1px solid var(--ds-border);
+  background: var(--ds-surface);
+  font-family: var(--ds-font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}

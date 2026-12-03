@@ -3,16 +3,18 @@ import { startScrollMotion } from './scrollMotion';
 import { bindScramble } from './scrambleMotion';
 import { QuadrantHud } from './components/QuadrantHud';
 import { HeroSection } from './components/HeroSection';
+import { IntroStatement } from './components/IntroStatement';
 import { SystemsSection, type OfferingNavigation } from './components/SystemsSection';
 import { IndexSection } from './components/IndexSection';
+import { ProcessTimeline } from './components/ProcessTimeline';
+import { ProofStrip } from './components/ProofStrip';
 import { InspectorProvider } from './components/Inspector';
 import { Workbench, type WorkbenchControls } from './components/Workbench';
 import { EngagementTerminal } from './components/EngagementTerminal';
+import { Footer } from './components/Footer';
 
 import { VerticalsSection } from './components/VerticalsSection';
 import { AIPScenarioSimulator } from './components/AIPScenarioSimulator';
-import { siteData } from './data/siteData';
-
 import { FoundationEffects } from './components/FoundationEffects';
 
 export function App() {
@@ -43,14 +45,18 @@ export function App() {
         />
 
         <main>
-          <HeroSection selectOffering={selectOffering}><Workbench ref={workbenchRef} setScenario={setScenario} /></HeroSection>
+          <HeroSection selectOffering={selectOffering} />
+          <IntroStatement />
           <SystemsSection ref={offeringsRef} />
+          <Workbench ref={workbenchRef} setScenario={setScenario} />
           <AIPScenarioSimulator index={scenario} setIndex={setScenario}/>
           <VerticalsSection />
           <IndexSection />
+          <ProcessTimeline />
+          <ProofStrip />
           <EngagementTerminal />
         </main>
-        <footer className="ops-toolbar"><a href="#ontology">{siteData.profile.name} // Architecture ↑</a><a href="#contact">{siteData.contact.heading}</a></footer>
+        <Footer />
       </InspectorProvider>
     </div>
   );

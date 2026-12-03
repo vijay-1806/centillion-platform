@@ -43,9 +43,11 @@ export function bindScramble(root: HTMLElement) {
 
   const handleEnter = (event: PointerEvent | FocusEvent) => {
     if (reducedMotion.matches || ('pointerType' in event && event.pointerType === 'touch')) return;
-    const control = (event.target as Element).closest('a, button, summary');
-    if (!control || (event.relatedTarget instanceof Node && control.contains(event.relatedTarget))) return;
-    const label = control.querySelector<HTMLElement>('[data-scramble-text]');
+    const target = event.target as Element;
+    const directLabel = target.closest<HTMLElement>('[data-scramble-text]');
+    const control = target.closest('a, button, summary');
+    if (control && event.relatedTarget instanceof Node && control.contains(event.relatedTarget)) return;
+    const label = directLabel ?? control?.querySelector<HTMLElement>('[data-scramble-text]');
     if (label) decode(label);
   };
 

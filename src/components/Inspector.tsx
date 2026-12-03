@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { siteData } from '../data/siteData';
 import { InspectorContext, jumpTo, type Inspection } from './inspectorActions';
+import { withViewTransition } from '../design/motion';
 import { ScrambleText } from './ScrambleText';
 
 function Payload({ item }: { item: Inspection }) {
@@ -34,10 +35,12 @@ export function InspectorProvider({ children }: { children: ReactNode }) {
   }, [item]);
 
   function closeDialog() {
-    dialog.current?.close();
+    withViewTransition(() => {
+      dialog.current?.close();
+    });
   }
 
-  return <InspectorContext.Provider value={setItem}>
+  return <InspectorContext.Provider value={(next) => withViewTransition(() => setItem(next))}>
     {children}
     <dialog ref={dialog} className="context-inspector" aria-labelledby="context-title"
       data-lenis-prevent onClose={() => {

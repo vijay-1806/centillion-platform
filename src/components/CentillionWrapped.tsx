@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { siteData } from '../data/siteData';
 import { jumpTo } from './inspectorActions';
+import { RollText } from './RollText';
 import './swipe.css';
 
 const { profile, projects, verticals, skills, contact } = siteData;
@@ -36,7 +37,7 @@ function ChapterPlate({ index }: { index: number }) {
   </div>;
 }
 
-type StoryNavigation = { selectOffering: (id:string) => void };
+type StoryNavigation = { selectOffering: (id:string) => void; className?: string };
 
 function StoryPlayer({ dismiss, selectOffering }: StoryNavigation & { dismiss: () => void }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -142,10 +143,10 @@ function StoryPlayer({ dismiss, selectOffering }: StoryNavigation & { dismiss: (
   </dialog>;
 }
 
-export function CentillionWrapped({selectOffering}:StoryNavigation) {
+export function CentillionWrapped({selectOffering, className}:StoryNavigation) {
   const [open,setOpen]=useState(false);
   return <>
-    <button id="wrapped-launch" aria-haspopup="dialog" onClick={()=>setOpen(true)}>▶ Centillion Wrapped</button>
+    <button id="wrapped-launch" type="button" data-ds data-magnetic data-cursor="PLAY" className={className} aria-haspopup="dialog" onClick={()=>setOpen(true)}><RollText text="▶ Centillion Wrapped" /></button>
     {open && createPortal(<StoryPlayer selectOffering={selectOffering} dismiss={()=>setOpen(false)}/>,document.body)}
   </>;
 }

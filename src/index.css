@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./styles/design-system.css";
 
 :root {
   --mono-bg: #FFFFFF;
@@ -17,41 +18,34 @@
 }
 
 @layer base {
-  *,
-  *::before,
-  *::after {
-    border-radius: 0px !important;
-    box-shadow: none !important;
-  }
-
   html {
-    background-color: var(--mono-bg);
-    color: var(--mono-text);
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: var(--ds-bg);
+    color: var(--ds-ink);
+    font-family: var(--ds-font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
     margin: 0;
-    background-color: var(--mono-bg);
-    color: var(--mono-text);
+    background-color: var(--ds-bg);
+    color: var(--ds-ink);
   }
 
   code,
   pre,
   .font-mono {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-family: var(--ds-font-mono);
   }
 
   :focus-visible {
-    outline: 2px solid var(--mono-text);
+    outline: 2px solid var(--ds-ink);
     outline-offset: 2px;
   }
 
   ::selection {
-    background-color: var(--mono-invert-bg);
-    color: var(--mono-invert-text);
+    background-color: var(--ds-ink);
+    color: var(--ds-ink-inverted);
   }
 }
 

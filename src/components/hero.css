@@ -1,0 +1,425 @@
+/* ==========================================================================
+   BATCH 1: STRICT MONOCHROME HERO + SCROLL-LINKED INTRO STATEMENT
+   ========================================================================== */
+
+.ds-hero {
+  position: relative;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: calc(var(--ds-nav-height) + clamp(2rem, 5vh, 4rem));
+  padding-bottom: clamp(1.75rem, 4vh, 3rem);
+  background-color: var(--ds-bg);
+  border-bottom: 1px solid var(--ds-border);
+  overflow: clip;
+}
+
+.ds-hero-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: clamp(2rem, 5vh, 4rem);
+}
+
+.ds-hero-grid {
+  align-items: center;
+  row-gap: clamp(2.5rem, 5vw, 4rem);
+}
+
+.ds-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(1.5rem, 3vh, 2.25rem);
+  position: relative;
+  z-index: 3;
+}
+
+.ds-hero-headline {
+  font-family: var(--ds-font-display);
+  font-size: clamp(3rem, 7.2vw, 6.75rem);
+  font-weight: 500;
+  line-height: 0.94;
+  letter-spacing: -0.045em;
+  color: var(--ds-ink);
+  max-width: 14ch;
+  margin: 0;
+}
+
+.ds-hero-lead {
+  max-width: 44ch;
+  margin: 0;
+}
+
+.ds-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.85rem 1.1rem;
+  padding-top: 0.25rem;
+}
+
+/* Monochrome 3D Stage & Multi-Depth Parallax Stickers */
+.ds-hero-stage {
+  position: relative;
+  min-height: clamp(22rem, 52vh, 38rem);
+  border-radius: var(--ds-radius-lg);
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(0, 0, 0, 0.045) 0%,
+    rgba(0, 0, 0, 0.015) 45%,
+    transparent 74%
+  );
+  overflow: visible;
+}
+
+.ds-hero-canvas-wrap {
+  position: relative;
+  width: 100%;
+  height: clamp(22rem, 52vh, 38rem);
+  border-radius: var(--ds-radius-lg);
+  overflow: hidden;
+}
+
+.ds-hero-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.ds-hero-sticker-top {
+  position: absolute;
+  top: 0.75rem;
+  left: -0.5rem;
+  z-index: 4;
+  transform: rotate(-2.5deg);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.ds-hero-sticker-bottom {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.75rem;
+  z-index: 4;
+  transform: rotate(2deg);
+  pointer-events: none;
+  will-change: transform;
+}
+
+@media (max-width: 1023px) {
+  .ds-hero-sticker-top {
+    left: 0.5rem;
+  }
+  .ds-hero-sticker-bottom {
+    right: 0.5rem;
+  }
+}
+
+/* Interactive 3D Projected Node Pins (Strict Monochrome Inversion) */
+.hero-scene-pins {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+#root .hero-scene-pin {
+  position: absolute;
+  top: -16px;
+  left: -16px;
+  width: 32px;
+  height: 32px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9999px;
+  border: 1.5px solid var(--ds-ink);
+  background: var(--ds-bg);
+  color: var(--ds-ink);
+  font-family: var(--ds-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 0 var(--ds-ink);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
+}
+
+#root .hero-scene-pin::before,
+#root .hero-scene-pin::after {
+  display: none;
+}
+
+#root .hero-scene-pin:hover,
+#root .hero-scene-pin:focus-visible,
+#root .hero-scene-pin[aria-expanded='true'] {
+  background: var(--ds-ink);
+  color: var(--ds-ink-inverted);
+}
+
+.hero-node-card {
+  position: absolute;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  width: min(24rem, calc(100% - 2rem));
+  padding: 1.1rem 1.25rem;
+  border: 1.5px solid var(--ds-ink);
+  border-radius: var(--ds-radius-md);
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  color: var(--ds-ink);
+  box-shadow: var(--ds-shadow-soft);
+  z-index: 8;
+  pointer-events: auto;
+}
+
+.hero-node-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.hero-node-card h3 {
+  font-family: var(--ds-font-display);
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.35rem;
+}
+
+.hero-node-card p {
+  font-size: 0.85rem;
+  line-height: 1.5;
+  margin: 0;
+}
+
+#root .hero-node-close {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--ds-ink);
+  background: var(--ds-bg);
+  color: var(--ds-ink);
+}
+
+#root .hero-node-close::before,
+#root .hero-node-close::after {
+  display: none;
+}
+
+/* Scroll More Cue */
+.ds-hero-bottom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: clamp(1.5rem, 4vh, 2.75rem);
+  border-top: 1px solid var(--ds-border);
+  margin-top: clamp(2rem, 5vh, 3.5rem);
+}
+
+.ds-scroll-cue {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-family: var(--ds-font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ds-ink);
+  text-decoration: none;
+}
+
+.ds-scroll-cue-dot {
+  width: 28px;
+  height: 28px;
+  display: inline-grid;
+  place-items: center;
+  border: 1.5px solid var(--ds-ink);
+  border-radius: 9999px;
+  background: var(--ds-bg);
+  color: var(--ds-ink);
+  transition: background-color 160ms ease, color 160ms ease;
+  animation: ds-cue-bob 2.2s var(--ds-ease-in-out) infinite;
+}
+
+.ds-scroll-cue:hover .ds-scroll-cue-dot {
+  background: var(--ds-ink);
+  color: var(--ds-ink-inverted);
+}
+
+@keyframes ds-cue-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-scroll-cue-dot {
+    animation: none;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Intro Statement: Scroll-Linked Gray-to-Black Word Fill
+   -------------------------------------------------------------------------- */
+.ds-intro {
+  background-color: var(--ds-bg);
+  color: var(--ds-ink);
+  padding-block: clamp(5.5rem, 13vh, 10.5rem);
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.ds-intro-statement {
+  font-family: var(--ds-font-display);
+  font-size: clamp(1.85rem, 4.1vw, 3.85rem);
+  font-weight: 500;
+  line-height: 1.22;
+  letter-spacing: -0.035em;
+  color: var(--ds-ink);
+  max-width: 28ch;
+  margin: 0;
+}
+
+.ds-intro-puzzle-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.16em 0.3em;
+  align-items: baseline;
+}
+
+.ds-intro-lock-banner {
+  margin-top: clamp(2.5rem, 5vh, 4rem);
+  padding: clamp(1.5rem, 3.5vw, 2.5rem);
+  border: 1.5px solid var(--ds-ink);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-bg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  box-shadow: var(--ds-shadow-card);
+}
+
+.ds-intro-lock-banner[data-locked='true'] {
+  background: var(--ds-ink);
+  color: var(--ds-ink-inverted);
+}
+
+.ds-intro-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  margin-top: clamp(3.5rem, 7vh, 5.5rem);
+  padding-top: clamp(1.75rem, 3.5vh, 2.5rem);
+  border-top: 1px solid var(--ds-border);
+}
+
+@media (max-width: 767px) {
+  .ds-intro-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.ds-intro-fact-label {
+  display: block;
+  font-family: var(--ds-font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-bottom: 0.45rem;
+}
+
+.ds-intro-fact-value {
+  font-family: var(--ds-font-display);
+  font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+
+/* --------------------------------------------------------------------------
+   Batch 1 — Page 3: Full-Bleed Grid-Line "Where Enterprise AI Stalls" Ledger
+   -------------------------------------------------------------------------- */
+.ds-ledger-band {
+  position: relative;
+  margin-top: clamp(4rem, 9vh, 7rem);
+  padding-block: clamp(4rem, 8vh, 6.5rem);
+  border-top: 1px solid var(--ds-border);
+  background-color: var(--ds-surface);
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.055) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+.ds-ledger-band::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 5.5rem;
+  background: linear-gradient(to bottom, var(--ds-bg), transparent);
+  pointer-events: none;
+}
+
+.ds-ledger-table {
+  position: relative;
+  z-index: 1;
+  border: 1.5px solid var(--ds-ink);
+  border-radius: var(--ds-radius-lg);
+  background: var(--ds-bg);
+  overflow: hidden;
+  box-shadow: var(--ds-shadow-card);
+}
+
+.ds-ledger-row {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1.4fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
+  gap: 1rem;
+  align-items: center;
+  padding: 1.15rem 1.5rem;
+  border-bottom: 1px solid var(--ds-border);
+  transition: background-color 180ms ease, color 180ms ease;
+}
+
+.ds-ledger-row:last-child {
+  border-bottom: 0;
+}
+
+.ds-ledger-row--head {
+  background: var(--ds-surface);
+  font-family: var(--ds-font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.ds-ledger-row--resolved {
+  background: var(--ds-ink);
+  color: var(--ds-ink-inverted);
+}
+
+@media (max-width: 767px) {
+  .ds-ledger-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.45rem 1rem;
+  }
+  .ds-ledger-row--head {
+    display: none;
+  }
+}

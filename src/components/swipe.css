@@ -1,6 +1,4 @@
 /* The story player lives in the browser's modal layer, outside the transformed hero. */
-#root #wrapped-launch { pointer-events:auto; background:var(--mono-text); color:var(--mono-bg); }
-#root #wrapped-launch:hover { background:var(--mono-bg); color:var(--mono-text); }
 html:has(.wrapped[open]) { overflow:hidden; }
 body:has(.wrapped[open]) .precision-layer { display:none; }
 .wrapped {
