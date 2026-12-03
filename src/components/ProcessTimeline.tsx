@@ -102,14 +102,11 @@ export function ProcessTimeline() {
       '(min-width: 900px) and (min-height: 680px) and (prefers-reduced-motion: no-preference)',
       () => {
         const trigger = ScrollTrigger.create({
-          trigger: pinEl,
+          trigger: section,
           start: 'top top',
-          end: () => `+=${ENGAGEMENT_PHASES.length * window.innerHeight}`,
-          pin: true,
-          pinSpacing: true,
+          end: 'bottom bottom',
           scrub: true,
           invalidateOnRefresh: true,
-          anticipatePin: 1,
           onUpdate: (self) => {
             const p = self.progress;
             const nextIdx = Math.min(
@@ -213,7 +210,7 @@ export function ProcessTimeline() {
                 preserveAspectRatio="none"
                 aria-hidden="true"
               >
-                <line x1="0" y1="8" x2="1000" y2="8" stroke="#E5E5E5" strokeWidth="2" />
+                <line x1="0" y1="8" x2="1000" y2="8" stroke="#E5E5E5" strokeWidth="2.5" />
                 <line
                   ref={lineRef}
                   x1="0"

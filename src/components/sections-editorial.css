@@ -525,16 +525,27 @@
 }
 
 /* --------------------------------------------------------------------------
-   11 — PROCESS SCROLL-PINNED TIMELINE (ONE-WRAPPER 100SVH STAGE)
+   11 — PROCESS SCROLL-PINNED TIMELINE (ONE-WRAPPER 100SVH STICKY STAGE)
    -------------------------------------------------------------------------- */
+.ds-agenda-pin-wrap {
+  position: relative;
+  background-color: var(--ds-bg);
+}
+
 @media (min-width: 900px) and (min-height: 680px) {
   .ds-agenda-section {
+    height: 500svh;
     padding-block: 0;
+    background-color: var(--ds-bg);
+    z-index: 6;
   }
 
   .ds-agenda-pin-wrap {
+    position: sticky;
+    top: 0;
     height: 100svh;
     overflow: hidden;
+    background-color: var(--ds-bg);
   }
 
   .ds-agenda-inner {
@@ -542,14 +553,10 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    gap: clamp(0.45rem, 1.1vh, 1rem);
+    gap: clamp(0.4rem, 1vh, 0.9rem);
     padding-top: calc(var(--ds-nav-height) + 0.35rem);
-    padding-bottom: clamp(0.65rem, 1.6vh, 1.35rem);
+    padding-bottom: clamp(0.65rem, 1.5vh, 1.25rem);
   }
-}
-
-.ds-agenda-pin-wrap {
-  position: relative;
 }
 
 .ds-agenda-header {
@@ -573,13 +580,12 @@
 }
 
 .ds-agenda-svg {
-  position: absolute;
-  top: 0.65rem;
-  left: 0;
+  position: relative;
+  display: block;
   width: 100%;
-  height: 16px;
+  height: 18px;
+  margin-bottom: 0.6rem;
   pointer-events: none;
-  z-index: 2;
 }
 
 .ds-agenda-tabs {
