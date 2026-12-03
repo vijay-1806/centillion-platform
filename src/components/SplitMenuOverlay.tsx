@@ -11,13 +11,6 @@ interface SplitMenuOverlayProps {
   onSelectOffering: (offeringId: string) => void;
 }
 
-const MENU_TITLES: Record<string, string> = {
-  '01': '01 // FOUNDRY & AIP DEPLOYMENT',
-  '02': '02 // DATA & AI STRATEGY',
-  '03': '03 // PLATFORM ENABLEMENT',
-  '04': '04 // PLATFORM GOVERNANCE',
-};
-
 /**
  * Full-screen monochrome split overlay menu.
  * Left: Centillion's 4 numbered offerings from siteData.projects.
@@ -73,7 +66,7 @@ export const SplitMenuOverlay: React.FC<SplitMenuOverlayProps> = ({
               <span className="inline-block h-2 w-2 bg-[var(--mono-text)]" />
               <span className="font-semibold">{siteData.profile.name}</span>
               <span className="hidden text-[var(--mono-text-muted)] sm:inline">
-                // {siteData.profile.roleTag}
+                // ARCHITECTURE
               </span>
             </div>
 
@@ -99,28 +92,20 @@ export const SplitMenuOverlay: React.FC<SplitMenuOverlayProps> = ({
 
                 {siteData.projects.map((offering) => {
                   const isHovered = offering.id === activeOffering.id;
-                  const menuTitle =
-                    MENU_TITLES[offering.id] ?? `${offering.id} // ${offering.title.toUpperCase()}`;
+                  const menuTitle = offering.code;
 
                   return (
                     <button
                       key={offering.id}
+                      data-preview={isHovered}
                       type="button"
                       onMouseEnter={() => setHoveredId(offering.id)}
                       onFocus={() => setHoveredId(offering.id)}
                       onClick={() => handleChooseOffering(offering.id)}
-                      className={`group flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left transition-colors ${
-                        isHovered
-                          ? 'bg-[var(--mono-invert-bg)] text-[var(--mono-invert-text)]'
-                          : 'bg-[var(--mono-bg)] text-[var(--mono-text)] hover:bg-[var(--mono-surface)]'
-                      }`}
+                      className="group flex w-full cursor-pointer items-center justify-between px-3 py-1.5 text-left transition-colors"
                     >
                       <div>
-                        <div
-                          className={`font-mono text-[10px] tracking-[0.14em] ${
-                            isHovered ? 'text-[var(--mono-invert-text)]' : 'text-[var(--mono-text-muted)]'
-                          }`}
-                        >
+                        <div className="font-mono text-[10px] tracking-[0.14em]">
                           {offering.category} // {offering.status}
                         </div>
                         <div className="font-mono text-[11px] tracking-[0.14em]">
@@ -189,7 +174,7 @@ export const SplitMenuOverlay: React.FC<SplitMenuOverlayProps> = ({
                   <div className="mt-8 border border-[var(--mono-border-strong)] bg-[var(--mono-bg)] p-5">
                     <div className="mb-4 flex items-center justify-between font-mono text-[9px] tracking-[0.14em] text-[var(--mono-text-muted)]">
                       <span>EXECUTION TOPOLOGY</span>
-                      <span>LIVE TELEMETRY STREAM</span>
+                      <span>REFERENCE DESIGN</span>
                     </div>
 
                     <svg

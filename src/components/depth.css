@@ -1,0 +1,64 @@
+.offering-panel-stack { overflow: clip; }
+.offering-card { position: relative; min-width: 0; background: var(--mono-bg); }
+
+/* Independent translate keeps the idle drift continuous as pointer tilt eases home. */
+@keyframes offering-drift { from { translate: 0 3px; } to { translate: 0 -3px; } }
+@media (prefers-reduced-motion: no-preference) {
+  .offering-panel[data-active=true] .offering-card {
+    animation: offering-drift 3s ease-in-out infinite alternate;
+  }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .offering-card { transition: transform 260ms ease-out; }
+  .offering-card[data-tilt] {
+    transform: perspective(1900px) rotateX(var(--pitch)) rotateY(var(--yaw)) scale(.982);
+  }
+  /* The soft edge gives white surfaces a visible reflection without intercepting clicks. */
+  .offering-card::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    opacity: 0; transition: opacity 220ms;
+    background: radial-gradient(ellipse at var(--light-x) var(--light-y),
+      rgb(255 255 255 / .19), transparent 27%, rgb(0 0 0 / .035) 68%, transparent);
+  }
+  .offering-card[data-tilt]::after { opacity: 1; }
+}
+
+/* Share the hero's first row so projected controls stop above the KPI strip. */
+#ontology .flagship-hero { display:grid; grid-template-rows:1fr auto; }
+#ontology .hero-content { grid-area:1/1; }
+#ontology .hero-globe {
+  grid-area:1/1; position:relative; inset:auto; margin-left:55%; opacity:1;
+  min-width:0; z-index:2; overflow:clip;
+}
+#ontology .hero-content { z-index:3; pointer-events:none; }
+#ontology .hero-content :is(a, h1, p) { pointer-events:auto; }
+#ontology .hero-globe .orbital-callouts span:first-child { top:16%; left:7%; }
+#ontology .hero-globe .orbital-callouts span:last-child { bottom:7%; right:7%; }
+.globe-controls { position:absolute; inset:0; }
+#root .globe-controls .globe-node {
+  position:absolute; left:-19px; top:-19px; width:38px; height:38px;
+  padding:0; pointer-events:auto; border:1px solid var(--mono-text);
+  background:var(--mono-bg); color:var(--mono-text); z-index:2;
+  font-weight:600; box-shadow:3px 3px 0 var(--mono-text) !important;
+}
+#root .globe-controls .globe-node:is(:hover,:focus-visible,[aria-expanded=true]) {
+  background:var(--mono-text); color:var(--mono-bg);
+}
+.globe-note {
+  position:absolute; bottom:5%; left:50%; transform:translateX(-50%); z-index:4;
+  width:min(23rem,92%); padding:14px; pointer-events:auto; background:var(--mono-bg);
+  border:1px solid var(--mono-text); box-shadow:5px 5px 0 var(--mono-text) !important;
+}
+.globe-note header { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.globe-note h3 { margin:.5rem 0; font-size:1.1rem; font-weight:500; }
+.globe-note p { font-size:.85rem; line-height:1.45; }
+#root .globe-note button { padding:5px 9px; }
+@media(max-width:850px) {
+  #ontology .flagship-hero { grid-template-rows:auto auto auto; }
+  #ontology .hero-globe { grid-area:2/1; margin:0; height:clamp(340px,85vw,480px); border:0; border-top:1px solid var(--mono-border); }
+  #ontology .hero-content { pointer-events:auto; }
+  #ontology .hero-message { max-width:100%; }
+  #ontology .hero-globe .orbital-callouts span:first-child { top:5%; }
+  #ontology .hero-globe .orbital-callouts span:last-child { bottom:4%; }
+  #root .globe-controls .globe-node { width:44px;height:44px;left:-22px;top:-22px; }
+}

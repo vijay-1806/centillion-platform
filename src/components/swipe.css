@@ -1,0 +1,95 @@
+/* The story player lives in the browser's modal layer, outside the transformed hero. */
+#root #wrapped-launch { pointer-events:auto; background:var(--mono-text); color:var(--mono-bg); }
+#root #wrapped-launch:hover { background:var(--mono-bg); color:var(--mono-text); }
+html:has(.wrapped[open]) { overflow:hidden; }
+body:has(.wrapped[open]) .precision-layer { display:none; }
+.wrapped {
+  --paper:var(--mono-bg); --ink:var(--mono-text);
+  margin:0; padding:0; width:100%; height:100dvh; max-width:none; max-height:none;
+  background:var(--paper); color:var(--ink); border:0; overflow:hidden;
+  padding-block:env(safe-area-inset-top) env(safe-area-inset-bottom);
+}
+.wrapped[open] { display:grid; grid-template-rows:auto auto minmax(0,1fr) auto; }
+.wrapped::backdrop { background:var(--mono-bg); }
+.story-progress { display:flex; gap:4px; padding:10px 14px 0; }
+.story-progress span { flex:1; height:3px; background:var(--mono-border); }
+.story-progress i { display:block; height:100%; background:var(--ink); transform-origin:left; transform:scaleX(0); }
+.story-progress .done { transform:scaleX(1); }
+.story-progress .playing { animation:story-time linear forwards; }
+@keyframes story-time { to { transform:scaleX(1); } }
+.story-bar,.swipe-tools { display:flex; align-items:center; gap:8px; padding:12px var(--section-inset); }
+.story-bar,.story-kicker,.story-copy li { font:11px/1.5 var(--control-font); letter-spacing:.13em; text-transform:uppercase; }
+.story-bar strong,.story-help,.swipe-tools>span { margin-right:auto; }
+.story-bar button { border:1px solid; padding:8px 13px; cursor:pointer; text-transform:uppercase; letter-spacing:.12em; }
+.story-bar button:disabled { opacity:.4; cursor:default; }
+.story-bar .story-action,.story-bar button:enabled:hover { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+.story-bar .story-action:hover { outline:1px solid; outline-offset:2px; }
+.story-stage { overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; touch-action:pan-y; user-select:none; -webkit-touch-callout:none; border-block:1px solid; }
+.story-page { display:grid; grid-template-columns:42% minmax(0,1fr); min-height:100%; background:var(--paper); color:var(--ink); }
+.story-page[data-invert=true] { --paper:var(--mono-text); --ink:var(--mono-bg); }
+.story-plate { position:relative; display:grid; place-items:center; overflow:hidden; border-right:1px solid; }
+.story-plate svg { position:absolute; width:110%; height:100%; opacity:.64; }
+.story-plate strong {
+  position:relative; padding:.04em .1em .1em .04em; background:var(--paper);
+  font:500 clamp(6rem,17vw,19rem)/.9 Inter,sans-serif; letter-spacing:-.09em;
+}
+@media(prefers-reduced-motion:no-preference) {
+  /* A clipped numeral rises through the rotating linework on each chapter change. */
+  .story-plate strong { animation:story-number .65s cubic-bezier(.2,.8,.2,1); }
+  .story-plate svg { animation:story-turn 1s cubic-bezier(.2,.8,.2,1); }
+}
+@keyframes story-number { from { clip-path:inset(100% 0 0); transform:translateY(20%); } to { clip-path:inset(0); transform:translateY(0); } }
+@keyframes story-turn { from { transform:rotate(-22deg) scale(.88); } }
+.story-copy { align-self:center; padding:clamp(24px,4vw,72px); overflow-wrap:anywhere; }
+.story-copy h2 { font-size:clamp(2rem,min(5vw,8vh),6rem); font-weight:500; line-height:.98; letter-spacing:-.055em; margin:.4em 0; }
+.story-copy p { max-width:60ch; line-height:1.55; }
+.story-copy ol { margin-top:1.5rem; }
+.story-copy li { display:flex; gap:18px; padding:9px 0; border-top:1px solid; }
+.swipe-tools { border-block:1px solid var(--mono-border); }
+#root .swipe-tools button { min-width:42px; min-height:36px; font-size:16px; }
+#root .swipe-tools button:disabled { opacity:.35; }
+
+/* Only the front sheet determines height. The other two sit behind it during a drag. */
+.industry-deck { position:relative; isolation:isolate; overflow:clip; padding:34px var(--section-inset) 18px; }
+.deck-card { border:1px solid var(--mono-text); background:var(--mono-bg); transform-origin:center top; touch-action:pan-y; user-select:none; }
+.deck-card[data-front=true] { position:relative; cursor:grab; }
+.deck-card[data-front=false] { position:absolute; inset:34px var(--section-inset) 18px; overflow:hidden; background:var(--mono-surface); }
+.deck-card[data-front=false] .industry-grid { min-height:100%; }
+.deck-card .industry-grid { border-bottom:0; }
+
+/* Let the platform handle touch momentum. Mouse dragging temporarily releases snapping. */
+.capability-rail {
+  display:flex; overflow-x:auto; overscroll-behavior-x:contain; scroll-snap-type:x mandatory;
+  scrollbar-color:var(--mono-text) var(--mono-surface); scrollbar-width:thin; user-select:none;
+  border-bottom:1px solid var(--mono-border); cursor:grab;
+}
+.capability-rail[data-dragging] { scroll-snap-type:none; cursor:grabbing; }
+.capability-rail .capability-group { flex:0 0 50%; min-width:0; scroll-snap-align:start; border-right:1px solid var(--mono-border); }
+.capability-rail h3,.operating-principles h3 { padding:1rem 1.5rem; background:var(--mono-surface); }
+.capability-rail .capability-cell { min-width:0; overflow-wrap:anywhere; }
+#root .capability-rail .capability-cell span { text-transform:none; letter-spacing:normal; }
+.operating-principles { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.operating-principles h3 { grid-column:1/-1; }
+.operating-principles p { border-right:1px solid var(--mono-border); }
+@media(max-width:850px) {
+  .story-page { grid-template-columns:minmax(0,1fr); grid-template-rows:clamp(100px,22dvh,230px) 1fr; }
+  .story-plate { border:0; border-bottom:1px solid; }
+  .story-plate svg { width:100%; height:220%; }
+  .story-plate strong { font-size:clamp(4rem,14dvh,9rem); }
+  .story-copy { padding:20px; }
+  .story-copy p { font-size:14px; }
+  .story-copy li { font-size:10px; padding:6px 0; }
+  .story-bar:has(.story-help) { flex-wrap:wrap; }
+  .story-help { order:1; width:100%; text-align:center; font-size:9px; }
+  .story-bar .story-action { max-width:calc(100% - 94px); }
+  .story-bar { justify-content:space-between; padding:10px; gap:6px; }
+  .story-bar button { padding:9px 8px; }
+  .capability-rail .capability-group { flex-basis:100%; }
+  .operating-principles { grid-template-columns:1fr; }
+  .capability-rail .capability-cell span { visibility:visible; }
+}
+@media(max-width:420px) {
+  .story-bar { font-size:10px; }
+  .story-bar button { min-height:40px; min-width:40px; }
+  .story-bar strong { max-width:13ch; }
+}

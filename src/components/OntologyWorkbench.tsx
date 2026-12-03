@@ -1,15 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import { siteData } from '../data/siteData';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { LineageNode } from '../data/siteData';
 import { useInspector } from './inspectorActions';
 import { useExecutionTrace } from './useExecutionTrace';
 
-const nodes = siteData.workbench.lineage;
-const columns = ['source', 'model', 'action'].map(kind => nodes.filter(node => node.kind === kind));
-const edges = nodes.flatMap(to => to.parents.map(from => ({ from, to: to.id })));
-const positions = new Map(columns.flatMap((column, c) => column.map((node, r) =>
-  [node.id, { x: c * 270 + 5, y: r * 48 + (c === 2 ? 39 : 15) }] as const)));
+function graph(nodes: LineageNode[]) {
+  const columns = ['source', 'model', 'action'].map(kind => nodes.filter(node => node.kind === kind));
+  const edges = nodes.flatMap(to => to.parents.map(from => ({ from, to: to.id })));
+  const positions = new Map(columns.flatMap((column, c) => column.map((node, r) =>
+    [node.id, { x: c * 270 + 5, y: r * 48 + (205 - column.length * 48) / 2 + 9 }] as const)));
+  return { columns, edges, positions };
+}
 
-function relatives(start: string, direction: 'up' | 'down') {
+function relatives(edges: ReturnType<typeof graph>["edges"], start: string, direction: 'up' | 'down') {
   const found = new Set([start]);
   const pending = [start];
   while (pending.length) {
@@ -22,9 +24,10 @@ function relatives(start: string, direction: 'up' | 'down') {
   return found;
 }
 
-export function OntologyWorkbench({ enabled, toggle }: { enabled: string[]; toggle: (id: string) => void }) {
+export function OntologyWorkbench({ nodes, enabled, toggle }: { nodes:LineageNode[]; enabled: string[]; toggle: (id: string) => void }) {
   const inspect = useInspector();
-  const [selected, select] = useState('SupplyChainNode');
+  const {columns,edges,positions} = useMemo(()=>graph(nodes),[nodes]);
+  const [selected, select] = useState(columns[1][0].id);
   const [tick, setTick] = useState(0);
   const [visible, setVisible] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -40,14 +43,24 @@ export function OntologyWorkbench({ enabled, toggle }: { enabled: string[]; togg
     return () => { observer.disconnect(); clearInterval(clock); };
   }, []);
   const node = nodes.find(item => item.id === selected)!;
-  const upstream = relatives(selected, 'up');
-  const downstream = relatives(selected, 'down');
+  const upstream = relatives(edges, selected, 'up');
+  const downstream = relatives(edges, selected, 'down');
   const live = new Set(enabled);
   for (const item of nodes) if (item.parents.some(parent => live.has(parent))) live.add(item.id);
   const activeEdges = edges.filter(edge => live.has(edge.from));
   const action = columns[2].find(item => downstream.has(item.id));
-  const rate = live.has(selected) ? Math.round(node.rate * (1 + 0.055 * Math.sin(tick * 1.3 + nodes.indexOf(node)))) : 0;
-  const inputCount = enabled.filter(id => upstream.has(id)).length;
+  function telemetry(item: LineageNode, ancestors: Set<string>) {
+    const sources = columns[0].filter(source => ancestors.has(source.id));
+    const count = sources.filter(source => live.has(source.id)).length;
+    return {
+      count,
+      rate: Math.round(item.rate * count / sources.length),
+      latency: count ? 4 + count * 3 + ancestors.size : 0,
+    };
+  }
+  const current = telemetry(node, upstream);
+  const rate = Math.round(current.rate * (1 + 0.055 * Math.sin(tick * 1.3 + nodes.indexOf(node))));
+  const inputCount = current.count;
   const confidence = enabled.length ? Math.round(56 + enabled.length * 9 + Math.min(inputCount, 3) * 2) : 0;
   function execute() {
     if (!action || !rate) return;
@@ -90,11 +103,12 @@ export function OntologyWorkbench({ enabled, toggle }: { enabled: string[]; togg
                 className={upstream.has(item.id) || downstream.has(item.id) ? 'related' : ''} aria-pressed={item.id === selected}
                 id={'lineage-' + item.id} onClick={() => {
                     select(item.id);
+                    const sample = telemetry(item, relatives(edges, item.id, 'up'));
                     inspect({
                       title: item.id,
-                      fields: { schema: item.fields, input_sources: item.parents, status: live.has(item.id) ? 'Streaming' : 'Standby',
-                        latency_ms: live.has(item.id) ? 4 + relatives(item.id, 'up').size : 0 },
-                      rate: live.has(item.id) ? item.rate : 0,
+                      fields: { workspace:'Simulation', schema: item.fields, input_sources: item.parents, status: live.has(item.id) ? 'Streaming' : 'Standby',
+                        latency_ms: sample.latency },
+                      rate: sample.rate,
                     });
                   }}>{item.id}</button>;
             })}</div>
@@ -105,7 +119,7 @@ export function OntologyWorkbench({ enabled, toggle }: { enabled: string[]; togg
       </div>
       <aside className="inspector"><h3>Schema & telemetry</h3><strong>{selected}</strong>
         <pre>{JSON.stringify(node.fields, null, 2)}</pre>
-        <dl><dt>Throughput</dt><dd>{rate.toLocaleString('en-US')} events/sec</dd><dt>Latency</dt><dd>{rate ? 4 + inputCount * 3 + upstream.size : 0} ms</dd><dt>Confidence</dt><dd>{rate ? confidence : 0}%</dd></dl>
+        <dl><dt>Throughput</dt><dd>{rate.toLocaleString('en-US')} events/sec</dd><dt>Latency</dt><dd>{current.latency} ms</dd><dt>Confidence</dt><dd>{rate ? confidence : 0}%</dd></dl>
         <small>Recommended action</small><p>{rate ? action?.id : 'Awaiting upstream feed'}</p>
         <button disabled={!rate || trace.running} onClick={execute}>[ ▶ Execute AIP action ]</button>
       </aside>

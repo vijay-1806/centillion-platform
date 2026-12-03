@@ -1,0 +1,42 @@
+/* All surfaces inherit the approved site palette. Fixed overlays reserve no layout space. */
+.page-progress {
+  position: fixed; inset: 0 0 auto; height: 2px; z-index: 60;
+  background: var(--mono-text); transform: scaleX(0); transform-origin: left;
+  pointer-events: none;
+}
+.boot-screen {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  background: var(--mono-bg); color: var(--mono-text); pointer-events: none;
+}
+.boot-terminal {
+  width: min(30rem, 90vw); padding: clamp(14px, 3vw, 28px);
+  border: 1px solid var(--mono-text); background: var(--mono-surface);
+  font: 11px/2 var(--control-font, monospace); letter-spacing: .06em;
+}
+.boot-heading {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px;
+  padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--mono-border);
+}
+.boot-heading strong { letter-spacing: .15em; }
+.boot-track { margin-top: 16px; background: var(--mono-border); }
+.boot-track div { height: 2px; background: var(--mono-text); transform-origin: left; }
+@media (prefers-reduced-motion: reduce) { .boot-screen { display: none; } }
+
+/* White difference blending inverts over black controls without introducing accent colors. */
+.precision-layer {
+  position: fixed; inset: 0; z-index: 110; pointer-events: none;
+  color: #fff; mix-blend-mode: difference;
+}
+.precision-layer i, .precision-layer svg { position: absolute; will-change: transform; }
+.precision-layer i { left: -2px; top: -2px; width: 5px; height: 5px; background: currentColor; }
+.precision-layer svg { left: -17px; top: -17px; }
+.precision-layer circle { transition: r 150ms ease-out; }
+.precision-layer[data-hover] circle { r: 16px; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  html.precision-pointer, html.precision-pointer * { cursor: none !important; }
+  html.precision-pointer :is(dialog,dialog *,input,textarea,select,[contenteditable]) { cursor: auto !important; }
+  #root :is(button,a[href]) {
+    transition: translate 160ms ease-out, background-size 150ms cubic-bezier(.22,.7,.2,1), color 150ms, border-color 150ms;
+  }
+}
+.boot-screen[hidden] { display: none; }

@@ -1,7 +1,8 @@
 import { useImperativeHandle, useLayoutEffect, useRef, useState, type Ref } from 'react';
-import { AIPScenarioSimulator } from './AIPScenarioSimulator';
+
 import { ArrowUpRight } from 'lucide-react';
 import { siteData } from '../data/siteData';
+import { OfferingCard } from './OfferingCard';
 import { OfferingBlueprint } from './OfferingBlueprint';
 import { ScrambleText } from './ScrambleText';
 import { gsap, ScrollTrigger, scrollToPosition } from '../scrollMotion';
@@ -125,7 +126,7 @@ export function SystemsSection({ ref }: SystemsSectionProps) {
         <div data-section-motion className="section-motion mb-2 flex flex-col justify-between gap-4 border-b border-[var(--mono-border)] pb-6 md:flex-row md:items-end">
           <div>
             <div data-section-track className="section-track">
-              <span>{nav[1].label} // {profile.name}</span>
+              <span>{nav[1].label}</span>
             </div>
             <h2 data-section-title className="mt-2 text-3xl font-semibold tracking-[-0.03em] sm:text-5xl">
               END-TO-END PLATFORM OFFERINGS
@@ -168,28 +169,30 @@ export function SystemsSection({ ref }: SystemsSectionProps) {
                   data-active={index === activeIndex}
                   aria-hidden={index !== activeIndex}
                   inert={index !== activeIndex}
-                  className="offering-panel grid lg:grid-cols-2"
+                  className="offering-panel grid"
                 >
-                  <div className="offering-thesis">
-                    <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--mono-text-muted)]">
-                      {project.category} / {project.status}
-                    </p>
-                    <h3 className="offering-title">
-                      {project.title}
-                    </h3>
-                    <p className="offering-summary">
-                      {project.description}
-                    </p>
-                    <ul className="mt-3 flex flex-wrap gap-1.5 sm:mt-5">
-                      {project.tech.map((capability) => (
-                        <li key={capability} className="border border-[var(--mono-border)] px-2 py-1 font-mono text-[9px] tracking-[0.08em] sm:text-[10px]">
-                          {capability.toUpperCase()}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+                  <OfferingCard>
+                    <div className="offering-thesis">
+                      <p className="font-mono text-[10px] tracking-[0.14em] text-[var(--mono-text-muted)]">
+                        {project.category} / {project.status}
+                      </p>
+                      <h3 className="offering-title">
+                        {project.title}
+                      </h3>
+                      <p className="offering-summary">
+                        {project.description}
+                      </p>
+                      <ul className="mt-3 flex flex-wrap gap-1.5 sm:mt-5">
+                        {project.tech.map((capability) => (
+                          <li key={capability} className="border border-[var(--mono-border)] px-2 py-1 font-mono text-[9px] tracking-[0.08em] sm:text-[10px]">
+                            {capability.toUpperCase()}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
 
-                  <OfferingBlueprint project={project} />
+                    <OfferingBlueprint project={project} />
+                  </OfferingCard>
                 </article>
               ))}
             </div>
@@ -205,9 +208,7 @@ export function SystemsSection({ ref }: SystemsSectionProps) {
         <div ref={spacerRef} className="offering-scroll-space" aria-hidden="true" />
       </div>
 
-      <div className="w-full">
-        <AIPScenarioSimulator />
-      </div>
+
     </section>
   );
 }

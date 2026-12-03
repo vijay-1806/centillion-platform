@@ -2,11 +2,13 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowDownRight, Terminal } from 'lucide-react';
 import { siteData } from '../data/siteData';
+import { CentillionWrapped } from './CentillionWrapped';
 import { WireframeGlobe } from './WireframeGlobe';
 import { ScrambleText } from './ScrambleText';
 
 interface HeroSectionProps {
   children: React.ReactNode;
+  selectOffering: (id:string) => void;
 }
 
 /**
@@ -14,14 +16,13 @@ interface HeroSectionProps {
  * Bound directly to siteData.profile, siteData.projects, and siteData.ontology.
  */
 export const HeroSection: React.FC<HeroSectionProps> = ({
-  children,
+  children, selectOffering,
 }) => {
   const { profile, nav, projects, contact } = siteData;
 
   return (
     <section id="ontology">
       <div className="flagship-hero">
-        <div className="hero-globe"><WireframeGlobe /><span className="hero-grid-scan" aria-hidden="true" /></div>
         <div data-section-motion="hero" className="section-motion hero-content">
           {/* Top Metadata Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--mono-border)] pb-3 font-mono text-[10px] tracking-[0.16em] text-[var(--mono-text-muted)]">
@@ -50,6 +51,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               </p>
 
               <div className="flex flex-wrap gap-3">
+                <CentillionWrapped selectOffering={selectOffering} />
                 <a
                   href="#systems"
                   className="inline-flex items-center gap-2 border border-[var(--mono-text)] bg-[var(--mono-invert-bg)] px-4 py-2 font-mono text-[11px] font-medium tracking-[0.14em] text-[var(--mono-invert-text)] transition-colors"
@@ -70,6 +72,8 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           </div>
         </div>
 
+        <div className="hero-globe"><WireframeGlobe /><span className="hero-grid-scan" aria-hidden="true" /></div>
+
         {/* Executive Telemetry Strip */}
         <div className="hero-kpis grid grid-cols-1 sm:grid-cols-3">
           <div className="border-b border-[var(--mono-border)] px-4 py-3 font-mono sm:border-r sm:border-b-0">
@@ -77,7 +81,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               ORGANIZATION
             </div>
             <div className="mt-1 text-xs font-medium tracking-[0.08em] text-[var(--mono-text)]">
-              {profile.name} // {profile.roleTag}
+              {profile.roleTag}
             </div>
           </div>
           <div className="border-b border-[var(--mono-border)] px-4 py-3 font-mono sm:border-r sm:border-b-0">

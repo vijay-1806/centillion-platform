@@ -1,3 +1,4 @@
+import { bindSectionReveals } from './sectionReveals';
 import Lenis from 'lenis';
 import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -26,6 +27,7 @@ export function startScrollMotion(root: HTMLElement) {
       lerp: 0.09,
     });
     lenis = instance;
+    // GSAP owns the only scroll clock. Lenis expects milliseconds.
     const tick = (time: number) => instance.raf(time * 1000);
     const offScroll = instance.on('scroll', ScrollTrigger.update);
     gsap.ticker.add(tick);
@@ -45,20 +47,49 @@ export function startScrollMotion(root: HTMLElement) {
     };
     document.addEventListener('click', handleAnchor);
 
+    const boot = root.querySelector<HTMLElement>('[data-boot]');
+    let starting = !!boot && !location.hash && window.scrollY === 0 && !boot.hidden;
+    let reveal: gsap.core.Tween | undefined;
     const headline = root.querySelector<HTMLElement>('[data-hero-headline]');
     const split = headline && SplitText.create(headline, {
       type: 'lines,words',
       mask: 'lines',
       autoSplit: true,
-      onSplit: ({ lines }) => gsap.from(lines, {
+      onSplit: ({ lines }) => (reveal = gsap.from(lines, {
+        paused: starting,
         yPercent: 112,
         duration: 1.05,
         stagger: 0.14,
         ease: 'power4.out',
         clearProps: 'transform',
-      }),
+      })),
     });
 
+    // Reveal the headline during the terminal fade. Any navigation input skips the intro.
+    const intro = new AbortController();
+    if (boot && starting) {
+      const enter = () => {
+        starting = false;
+        reveal?.play();
+      };
+      const finish = () => {
+        boot.hidden = true;
+        intro.abort();
+      };
+      const sequence = gsap.timeline({ onComplete: finish })
+        .from(boot.querySelectorAll('[data-boot-line]'), { opacity: 0, y: 3, duration: .12, stagger: .19 })
+        .from(boot.querySelector('[data-boot-fill]'), { scaleX: 0, duration: .85, ease: 'power1.inOut' }, 0)
+        .call(enter)
+        .to(boot, { opacity: 0, duration: .32, ease: 'power2.out' });
+      const skip = () => { sequence.pause(); enter(); finish(); };
+      for (const type of ['keydown', 'pointerdown', 'wheel', 'touchstart']) {
+        window.addEventListener(type, skip, { passive: true, signal: intro.signal });
+      }
+    } else if (boot) {
+      boot.hidden = true;
+    }
+
+    const stopReveals = bindSectionReveals(root);
     const resetVelocity: Array<() => void> = [];
 
     root.querySelectorAll<HTMLElement>('[data-section-motion]').forEach((header) => {
@@ -106,6 +137,8 @@ export function startScrollMotion(root: HTMLElement) {
       document.removeEventListener('click', handleAnchor);
       document.fonts.removeEventListener('loadingdone', refresh);
       ScrollTrigger.removeEventListener('scrollEnd', resetTracks);
+      intro.abort();
+      stopReveals();
       split?.revert();
       gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33);
@@ -113,6 +146,11 @@ export function startScrollMotion(root: HTMLElement) {
       instance.destroy();
       lenis = undefined;
     };
+  });
+
+  media.add('(prefers-reduced-motion: reduce)', () => {
+    const boot = root.querySelector<HTMLElement>('[data-boot]');
+    if (boot) boot.hidden = true;
   });
 
   return () => media.revert();

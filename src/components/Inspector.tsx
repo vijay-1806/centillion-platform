@@ -52,7 +52,11 @@ export function InspectorProvider({ children }: { children: ReactNode }) {
           <div><p className="eyebrow">{inspector}</p><h2 id="context-title" ref={header}><ScrambleText text={item.title}/></h2></div>
           <button onClick={closeDialog}>{close}</button>
         </header>
-        <Payload item={item}/>
+        {item.description ? <div className="reference-detail">
+          <h3 className="eyebrow">Architecture pipeline</h3><p>{item.description.architecture}</p>
+          <h3 className="eyebrow">Illustrative business impact</h3><p>{item.description.impact}</p>
+          <small>Example target. Customer outcomes require independent validation.</small>
+        </div> : <Payload item={item}/>}
         <footer className="ops-toolbar"><button onClick={() => {
           closeDialog();
           requestAnimationFrame(() => item.action ? item.action.run() : jumpTo('scenario-title'));

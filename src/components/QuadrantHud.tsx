@@ -25,6 +25,7 @@ export const QuadrantHud: React.FC<QuadrantHudProps> = ({
 }) => {
   const [utcTime, setUtcTime] = useState<string>(() => formatUtc(new Date()));
   const coordsRef = useRef<HTMLElement>(null);
+  const progressRef = useRef<HTMLDivElement>(null);
   const rulerRef = useRef<HTMLDivElement>(null);
   const percentRef = useRef<HTMLSpanElement>(null);
   const [menuOpen, setMenuOpen] = useState<boolean>(false);
@@ -52,19 +53,25 @@ export const QuadrantHud: React.FC<QuadrantHudProps> = ({
       const doc = document.documentElement;
       const scrollTop = window.scrollY || doc.scrollTop;
       const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const pct = Math.min(100, Math.max(0, Math.round((scrollTop / maxScroll) * 100)));
+      // Keep fractional progress for the top bar, even between integer ruler updates.
+      const progress = Math.min(1, Math.max(0, scrollTop / maxScroll));
+      if (progressRef.current) progressRef.current.style.transform = `scaleX(${progress})`;
+      const pct = Math.round(progress * 100);
       if (pct === lastPercent) return;
       lastPercent = pct;
       rulerRef.current?.style.setProperty('--scroll-progress', String(pct));
       if (percentRef.current) percentRef.current.textContent = String(pct).padStart(3, '0');
     };
 
+    const layout = new ResizeObserver(handleScroll);
+    layout.observe(document.body);
     handleScroll();
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleScroll, { passive: true });
 
     return () => {
+      layout.disconnect();
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleScroll);
@@ -75,6 +82,7 @@ export const QuadrantHud: React.FC<QuadrantHudProps> = ({
 
   return (
     <>
+      <div ref={progressRef} className="page-progress" aria-hidden="true" />
       {/* TOP HUD BAR */}
       <header className="fixed top-0 left-0 right-0 z-40 border-b border-[var(--mono-border)] bg-[var(--mono-bg)]">
         <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 py-3 sm:px-6">
@@ -86,7 +94,7 @@ export const QuadrantHud: React.FC<QuadrantHudProps> = ({
             <span className="inline-flex h-2 w-2 bg-[var(--mono-text)]" />
             <span className="font-semibold"><ScrambleText text={profile.name} /></span>
             <span className="hidden text-[var(--mono-text-muted)] sm:inline">
-              // {profile.status}
+              // ARCHITECTURE
             </span>
           </a>
 
@@ -99,7 +107,7 @@ export const QuadrantHud: React.FC<QuadrantHudProps> = ({
                     href={`#${item.id}`}
                     className="font-mono text-[11px] tracking-[0.14em] text-[var(--mono-text-muted)] transition-colors hover:text-[var(--mono-text)]"
                   >
-                    <ScrambleText text={item.label} />
+                    <ScrambleText text={item.short} />
                   </a>
                   {idx < nav.length - 1 && (
                     <span className="text-[10px] text-[var(--mono-border-strong)]" aria-hidden="true">
@@ -123,14 +131,14 @@ export const QuadrantHud: React.FC<QuadrantHudProps> = ({
         </div>
 
         {/* Mobile/Tablet compact nav strip */}
-        <div className="flex items-center justify-center gap-2 border-t border-[var(--mono-border)] px-2 py-1.5 sm:gap-4 sm:px-4 lg:hidden">
+        <div className="compact-nav flex items-center justify-center gap-2 border-t border-[var(--mono-border)] px-2 py-1.5 sm:gap-4 sm:px-4 lg:hidden">
           {nav.map((item, idx) => (
             <React.Fragment key={item.id}>
               <a
                 href={`#${item.id}`}
                 className="font-mono text-[10px] tracking-[0.12em] text-[var(--mono-text-secondary)]"
               >
-                <ScrambleText text={item.label} />
+                <ScrambleText text={item.short} />
               </a>
               {idx < nav.length - 1 && (
                 <span className="text-[10px] text-[var(--mono-border-strong)]" aria-hidden="true">

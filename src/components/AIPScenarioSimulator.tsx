@@ -68,10 +68,9 @@ function ScenarioRun({ scenario }: { scenario: (typeof scenarios)[number] }) {
   </div></div>;
 }
 
-export function AIPScenarioSimulator() {
-  const [index, setIndex] = useState(0);
-  return <section className="ops-panel" aria-labelledby="scenario-title"><header className="ops-heading"><div><p className="eyebrow">Offerings / Scenario lab</p>
-    <h2 id="scenario-title">Pipeline stress test</h2></div><span className="eyebrow">Simulated execution</span></header>
+export function AIPScenarioSimulator({ index, setIndex }: { index:number; setIndex:(i:number)=>void }) {
+  return <section className="ops-panel" aria-labelledby="scenario-title"><header className="ops-heading"><div><p className="eyebrow">Centillion / Scenario lab</p>
+    <h2 id="scenario-title">Pipeline stress test</h2></div><span className="eyebrow">Simulation / Illustrative KPIs</span></header>
     <div className="ops-toolbar" role="group" aria-label="Simulation scenarios">{scenarios.map((item, i) =>
       <button key={item.name} id={'scenario-option-' + i} aria-pressed={i === index} onClick={() => setIndex(i)}>{item.name}</button>)}</div>
     <ScenarioRun key={index} scenario={scenarios[index]}/>
